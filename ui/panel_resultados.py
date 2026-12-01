@@ -1,5 +1,4 @@
 
-
 import tkinter as tk
 from tkinter import ttk
 from typing import List, Tuple
@@ -125,7 +124,23 @@ class PanelResultados(ttk.Frame):
         ubicacion = res.hechos_finales.get("ubicacion_almacen") or res.hechos_finales.get(
             "destino_piso_ventas"
         )
-        linea_ubicacion = f"\nUbicación / Destino asignado: {ubicacion}" if ubicacion else ""
+        ubicacion = res.hechos_finales.get("ubicacion_almacen") or res.hechos_finales.get(
+            "destino_piso_ventas"
+        )
+
+        avisos_extra = []
+        if ubicacion:
+            avisos_extra.append(f"Ubicación / Destino asignado: {ubicacion}")
+        if res.detenido_por_regla_terminal:
+            avisos_extra.append(
+                f"Flujo detenido automáticamente por regla terminal ({res.detenido_por_regla_terminal})"
+            )
+        if res.limite_ciclos_alcanzado:
+            avisos_extra.append(
+                "Aviso: se alcanzó el límite máximo de ciclos con reglas pendientes"
+            )
+        linea_ubicacion = ("\n" + "  |  ".join(avisos_extra)) if avisos_extra else ""
+
         self.lbl_metricas.config(
             text=(
                 f"Índice de confianza operativa (por reglas): {res.indice_confianza * 100:.0f}%   |   "

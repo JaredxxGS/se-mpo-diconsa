@@ -28,6 +28,8 @@ class Regla:
     hechos_derivados: Dict[str, Any]
     recomendacion: str
     explicacion: str
+    terminal: bool = False
+    grupo_exclusion: Optional[str] = None
 
 
 @dataclass
@@ -42,6 +44,7 @@ class PasoTraza:
     referencia_manual: str
     hechos_derivados: Dict[str, Any]
     explicacion: str
+    terminal: bool = False
 
 
 @dataclass
@@ -57,3 +60,5 @@ class ResultadoInferencia:
     hechos_finales: Dict[str, Any] = field(default_factory=dict)
     traza_explicacion: List[PasoTraza] = field(default_factory=list)
     ciclos_ejecutados: int = 0
+    limite_ciclos_alcanzado: bool = False
+    detenido_por_regla_terminal: Optional[str] = None

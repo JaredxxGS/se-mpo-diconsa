@@ -1,7 +1,7 @@
 
 import tkinter as tk
 from tkinter import messagebox, ttk
-
+from core.validacion import ErrorValidacionEntrada, validar_hechos_recepcion
 from core.motor_inferencia import MotorInferencia
 from ui.panel_resultados import PanelResultados
 from ui.scroll_frame import FrameConScroll
@@ -126,11 +126,11 @@ class TabRecepcion(ttk.Frame):
         fila_cad.pack(fill="x", pady=(8, 0))
         ttk.Label(
             fila_cad,
-            text="Días restantes para caducidad (0 o menor equivale a vencido):",
+            text="Días restantes para caducidad (0 equivale a vencido):",
             style="Card.TLabel",
         ).pack(side="left")
         self.var_dias = tk.StringVar(value="90")
-        ttk.Spinbox(fila_cad, from_=-30, to=1095, textvariable=self.var_dias, width=8).pack(side="right")
+        ttk.Spinbox(fila_cad, from_=0, to=1095, textvariable=self.var_dias, width=8).pack(side="right")
 
         # Botones de accion
         acciones = ttk.Frame(form, style="Card.TFrame")

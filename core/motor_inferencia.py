@@ -1,21 +1,12 @@
 
-
-from typing import Any, Callable, Dict, List, Set
+import logging
+from typing import Any, Dict, List, Optional, Set
 
 from core.cargador_reglas import BaseConocimiento
 from core.modelos import Condicion, PasoTraza, Regla, ResultadoInferencia
+from core.operadores import OPERADORES
 
-
-OPERADORES: Dict[str, Callable[[Any, Any], bool]] = {
-    "==": lambda a, b: a == b,
-    "!=": lambda a, b: a != b,
-    "<": lambda a, b: a < b,
-    "<=": lambda a, b: a <= b,
-    ">": lambda a, b: a > b,
-    ">=": lambda a, b: a >= b,
-    "in": lambda a, b: a in b,
-    "not_in": lambda a, b: a not in b,
-}
+logger = logging.getLogger(__name__)
 
 ORDEN_SEVERIDAD: Dict[str, int] = {
     "critica": 4,
@@ -28,7 +19,8 @@ ORDEN_SEVERIDAD: Dict[str, int] = {
 class MotorInferencia:
     """
     Evalua hechos en memoria de trabajo frente a la Base de Conocimiento
-    en ciclos iterativos hasta alcanzar saturacion
+    en ciclos iterativos con resolucion de conflictos por prioridad,
+    grupos de exclusion mutua y detencion por reglas terminales
     """
 
     def __init__(self, base_conocimiento: BaseConocimiento) -> None:
@@ -65,12 +57,30 @@ class MotorInferencia:
             for cond in regla.condiciones
         )
 
+    def _buscar_candidatas(
+        self,
+        reglas_modulo: List[Regla],
+        memoria_trabajo: Dict[str, Any],
+        reglas_disparadas: Set[str],
+        grupos_cerrados: Set[str],
+    ) -> List[Regla]:
+        """Obtiene reglas elegibles excluyendo ya disparadas y grupos cerrados"""
+        candidatas = [
+            regla
+            for regla in reglas_modulo
+            if regla.id not in reglas_disparadas
+            and (regla.grupo_exclusion is None or regla.grupo_exclusion not in grupos_cerrados)
+            and self._regla_satisfecha(regla, memoria_trabajo)
+        ]
+        candidatas.sort(key=lambda r: r.prioridad, reverse=True)
+        return candidatas
+
     @staticmethod
     def _calcular_indice_confianza(recomendaciones: List[Dict[str, Any]]) -> float:
         """
-        Calcula el indice de confianza operativa por propagacion multiplicativa
-        en cadena de los factores de certeza de las reglas activadas
-        Es un indicador operativo basado en reglas y no una probabilidad calibrada
+        Propagacion conjuntiva de factores de certeza en cadena (producto de factores)
+        Refleja la disminucion conservadora de confianza cuando se encadenan reglas con factor menor a 1
+        No representa una probabilidad bayesiana calibrada
         """
         if not recomendaciones:
             return 0.0
@@ -88,37 +98,45 @@ class MotorInferencia:
     ) -> ResultadoInferencia:
         """
         Ejecuta el ciclo Reconocer-Actuar con encadenamiento hacia adelante:
-        1) Busca reglas no disparadas cuyas condiciones se cumplan
-        2) Resuelve conflictos ordenando por mayor prioridad
-        3) Dispara las reglas, inserta hechos derivados y registra explicacion
-        4) Repite hasta que no existan nuevas reglas activables
+        1) Selecciona reglas no disparadas y fuera de grupos de exclusion cerrados
+        2) Ordena candidatas por prioridad descendente
+        3) Si se dispara una regla terminal, permite completar otras reglas terminales
+           del mismo ciclo pero bloquea toda regla operativa o derivada posterior
+        4) Al finalizar valida si quedaron reglas pendientes por limite de ciclos
         """
         memoria_trabajo: Dict[str, Any] = dict(hechos_iniciales)
         reglas_modulo = self.base_conocimiento.obtener_reglas(modulo)
         reglas_disparadas: Set[str] = set()
+        grupos_cerrados: Set[str] = set()
 
         recomendaciones: List[Dict[str, Any]] = []
         traza: List[PasoTraza] = []
         ciclo = 0
+        detenido_por_terminal: Optional[str] = None
 
         while ciclo < max_ciclos:
-            ciclo += 1
-            candidatas = [
-                regla
-                for regla in reglas_modulo
-                if regla.id not in reglas_disparadas
-                and self._regla_satisfecha(regla, memoria_trabajo)
-            ]
-
+            candidatas = self._buscar_candidatas(
+                reglas_modulo, memoria_trabajo, reglas_disparadas, grupos_cerrados
+            )
             if not candidatas:
-                ciclo -= 1
                 break
 
-            # Estrategia de resolucion de conflictos: mayor prioridad primero
-            candidatas.sort(key=lambda r: r.prioridad, reverse=True)
+            ciclo += 1
 
             for regla in candidatas:
+                # Si una regla terminal ya se activo en este ciclo, solo se evaluan otras terminales
+                if detenido_por_terminal is not None and not regla.terminal:
+                    continue
+
+                # Revalidar grupo de exclusion y condiciones ante cambios previos del ciclo
+                if regla.grupo_exclusion is not None and regla.grupo_exclusion in grupos_cerrados:
+                    continue
+                if not self._regla_satisfecha(regla, memoria_trabajo):
+                    continue
+
                 reglas_disparadas.add(regla.id)
+                if regla.grupo_exclusion is not None:
+                    grupos_cerrados.add(regla.grupo_exclusion)
                 memoria_trabajo.update(regla.hechos_derivados)
 
                 recomendaciones.append(
@@ -131,6 +149,7 @@ class MotorInferencia:
                         "referencia_manual": regla.referencia_manual,
                         "recomendacion": regla.recomendacion,
                         "ciclo": ciclo,
+                        "terminal": regla.terminal,
                     }
                 )
 
@@ -144,10 +163,36 @@ class MotorInferencia:
                         referencia_manual=regla.referencia_manual,
                         hechos_derivados=dict(regla.hechos_derivados),
                         explicacion=regla.explicacion,
+                        terminal=regla.terminal,
                     )
                 )
 
-        # Ordenar recomendaciones finales por severidad y prioridad
+                if regla.terminal and detenido_por_terminal is None:
+                    detenido_por_terminal = regla.id
+                    logger.info(
+                        "Flujo detenido en ciclo %d por regla terminal %s (%s)",
+                        ciclo,
+                        regla.id,
+                        nombre_producto,
+                    )
+
+            if detenido_por_terminal is not None:
+                break
+
+        # Detectar si el ciclo termino por alcanzar max_ciclos con reglas aun elegibles
+        limite_alcanzado = False
+        if detenido_por_terminal is None and ciclo >= max_ciclos:
+            pendientes = self._buscar_candidatas(
+                reglas_modulo, memoria_trabajo, reglas_disparadas, grupos_cerrados
+            )
+            if pendientes:
+                limite_alcanzado = True
+                logger.warning(
+                    "Se alcanzo el limite de %d ciclos con %d reglas pendientes",
+                    max_ciclos,
+                    len(pendientes),
+                )
+
         recomendaciones.sort(
             key=lambda r: (ORDEN_SEVERIDAD.get(r["severidad"], 0), r["prioridad"]),
             reverse=True,
@@ -160,7 +205,7 @@ class MotorInferencia:
             indice_confianza = self._calcular_indice_confianza(recomendaciones)
         else:
             dictamen_principal = (
-                "No se activo ninguna regla con los hechos proporcionados"
+                "No se activó ninguna regla con los hechos proporcionados"
             )
             nivel_alerta = "normativa"
             indice_confianza = 0.0
@@ -175,4 +220,6 @@ class MotorInferencia:
             hechos_finales=memoria_trabajo,
             traza_explicacion=traza,
             ciclos_ejecutados=ciclo,
+            limite_ciclos_alcanzado=limite_alcanzado,
+            detenido_por_regla_terminal=detenido_por_terminal,
         )

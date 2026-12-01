@@ -1,9 +1,30 @@
 
 import json
+import logging
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from core.modelos import Condicion, Regla
+from core.operadores import MODULOS_VALIDOS, OPERADORES, SEVERIDADES_VALIDAS
+
+logger = logging.getLogger(__name__)
+
+CAMPOS_OBLIGATORIOS_REGLA = (
+    "id",
+    "modulo",
+    "nombre",
+    "prioridad",
+    "severidad",
+    "factor_certeza",
+    "referencia_manual",
+    "condiciones",
+    "recomendacion",
+    "explicacion",
+)
+
+
+class ErrorBaseConocimiento(Exception):
+    """Excepcion estructurada para fallos de lectura o validacion del JSON"""
 
 
 class BaseConocimiento:
@@ -15,43 +36,160 @@ class BaseConocimiento:
         self._reglas: List[Regla] = []
         self.cargar()
 
+    def _validar_condicion(self, raw: Any, etiqueta_regla: str, indice: int) -> Condicion:
+        if not isinstance(raw, dict):
+            raise ErrorBaseConocimiento(
+                f"{etiqueta_regla}: la condición #{indice} debe ser un objeto JSON"
+            )
+
+        hecho = raw.get("hecho")
+        operador = raw.get("operador")
+
+        if not isinstance(hecho, str) or not hecho.strip():
+            raise ErrorBaseConocimiento(
+                f"{etiqueta_regla}: la condición #{indice} requiere una clave 'hecho' válida"
+            )
+
+        if operador not in OPERADORES:
+            raise ErrorBaseConocimiento(
+                f"{etiqueta_regla}: operador desconocido '{operador}' en condición #{indice}"
+            )
+
+        if "valor" not in raw and "valor_hecho" not in raw:
+            raise ErrorBaseConocimiento(
+                f"{etiqueta_regla}: la condición #{indice} debe incluir 'valor' o 'valor_hecho'"
+            )
+
+        valor_hecho = raw.get("valor_hecho")
+        if valor_hecho is not None and not isinstance(valor_hecho, str):
+            raise ErrorBaseConocimiento(
+                f"{etiqueta_regla}: 'valor_hecho' debe ser texto en condición #{indice}"
+            )
+
+        return Condicion(
+            hecho=hecho,
+            operador=operador,
+            valor=raw.get("valor"),
+            valor_hecho=valor_hecho,
+        )
+
+    def _validar_regla(self, item: Any, indice: int, ids_vistos: Set[str]) -> Regla:
+        if not isinstance(item, dict):
+            raise ErrorBaseConocimiento(f"Regla #{indice}: debe ser un objeto JSON")
+
+        regla_id = item.get("id")
+        etiqueta = f"Regla #{indice}" + (f" ({regla_id})" if regla_id else "")
+
+        faltantes = [c for c in CAMPOS_OBLIGATORIOS_REGLA if c not in item]
+        if faltantes:
+            raise ErrorBaseConocimiento(
+                f"{etiqueta}: faltan campos obligatorios: {', '.join(faltantes)}"
+            )
+
+        if not isinstance(regla_id, str) or not regla_id.strip():
+            raise ErrorBaseConocimiento(f"Regla #{indice}: 'id' debe ser un texto no vacío")
+        if regla_id in ids_vistos:
+            raise ErrorBaseConocimiento(f"{etiqueta}: identificador de regla duplicado")
+        ids_vistos.add(regla_id)
+
+        modulo = item["modulo"]
+        if modulo not in MODULOS_VALIDOS:
+            raise ErrorBaseConocimiento(
+                f"{etiqueta}: módulo no válido '{modulo}' (permitidos: {', '.join(sorted(MODULOS_VALIDOS))})"
+            )
+
+        severidad = item["severidad"]
+        if severidad not in SEVERIDADES_VALIDAS:
+            raise ErrorBaseConocimiento(
+                f"{etiqueta}: severidad no válida '{severidad}' (permitidas: {', '.join(sorted(SEVERIDADES_VALIDAS))})"
+            )
+
+        prioridad = item["prioridad"]
+        if isinstance(prioridad, bool) or not isinstance(prioridad, int) or prioridad < 0:
+            raise ErrorBaseConocimiento(
+                f"{etiqueta}: 'prioridad' debe ser un entero mayor o igual a 0"
+            )
+
+        factor = item["factor_certeza"]
+        if isinstance(factor, bool) or not isinstance(factor, (int, float)) or not (0.0 < float(factor) <= 1.0):
+            raise ErrorBaseConocimiento(
+                f"{etiqueta}: 'factor_certeza' debe estar entre 0 y 1 (excluyendo 0)"
+            )
+
+        conds_raw = item["condiciones"]
+        if not isinstance(conds_raw, list) or len(conds_raw) == 0:
+            raise ErrorBaseConocimiento(
+                f"{etiqueta}: 'condiciones' debe ser una lista con al menos una condición"
+            )
+        condiciones = [
+            self._validar_condicion(c, etiqueta, idx_c)
+            for idx_c, c in enumerate(conds_raw, start=1)
+        ]
+
+        derivados = item.get("hechos_derivados", {})
+        if not isinstance(derivados, dict):
+            raise ErrorBaseConocimiento(
+                f"{etiqueta}: 'hechos_derivados' debe ser un objeto JSON"
+            )
+
+        terminal = item.get("terminal", False)
+        if not isinstance(terminal, bool):
+            raise ErrorBaseConocimiento(f"{etiqueta}: 'terminal' debe ser booleano")
+
+        grupo_exclusion = item.get("grupo_exclusion")
+        if grupo_exclusion is not None and not isinstance(grupo_exclusion, str):
+            raise ErrorBaseConocimiento(f"{etiqueta}: 'grupo_exclusion' debe ser texto o nulo")
+
+        return Regla(
+            id=regla_id,
+            modulo=modulo,
+            nombre=str(item["nombre"]),
+            prioridad=prioridad,
+            severidad=severidad,
+            factor_certeza=float(factor),
+            referencia_manual=str(item["referencia_manual"]),
+            condiciones=condiciones,
+            hechos_derivados=dict(derivados),
+            recomendacion=str(item["recomendacion"]),
+            explicacion=str(item["explicacion"]),
+            terminal=terminal,
+            grupo_exclusion=grupo_exclusion,
+        )
+
     def cargar(self) -> None:
-        """Lee y valida el archivo JSON de reglas"""
+        """Lee y valida el archivo JSON de reglas distinguiendo tipos de fallo"""
         if not self.ruta_json.exists():
-            raise FileNotFoundError(
-                f"No se encontro la base de conocimiento en: {self.ruta_json}"
+            raise ErrorBaseConocimiento(
+                f"Archivo de base de conocimiento inexistente: {self.ruta_json}"
             )
 
-        with self.ruta_json.open("r", encoding="utf-8") as archivo:
-            datos = json.load(archivo)
+        try:
+            with self.ruta_json.open("r", encoding="utf-8") as archivo:
+                datos = json.load(archivo)
+        except json.JSONDecodeError as exc:
+            raise ErrorBaseConocimiento(
+                f"JSON inválido en {self.ruta_json} (línea {exc.lineno}, columna {exc.colno}): {exc.msg}"
+            ) from exc
+        except OSError as exc:
+            raise ErrorBaseConocimiento(
+                f"No se pudo leer el archivo {self.ruta_json}: {exc}"
+            ) from exc
 
-        self.metadatos = datos.get("metadatos", {})
-        self._reglas = []
-
-        for item in datos.get("reglas", []):
-            condiciones = [
-                Condicion(
-                    hecho=c["hecho"],
-                    operador=c["operador"],
-                    valor=c.get("valor"),
-                    valor_hecho=c.get("valor_hecho"),
-                )
-                for c in item["condiciones"]
-            ]
-            regla = Regla(
-                id=item["id"],
-                modulo=item["modulo"],
-                nombre=item["nombre"],
-                prioridad=int(item["prioridad"]),
-                severidad=item["severidad"],
-                factor_certeza=float(item["factor_certeza"]),
-                referencia_manual=item["referencia_manual"],
-                condiciones=condiciones,
-                hechos_derivados=dict(item.get("hechos_derivados", {})),
-                recomendacion=item["recomendacion"],
-                explicacion=item["explicacion"],
+        if not isinstance(datos, dict) or not isinstance(datos.get("reglas"), list):
+            raise ErrorBaseConocimiento(
+                "Estructura JSON inválida: debe contener una lista en la clave 'reglas'"
             )
-            self._reglas.append(regla)
+
+        ids_vistos: Set[str] = set()
+        reglas_validadas = [
+            self._validar_regla(item, idx, ids_vistos)
+            for idx, item in enumerate(datos["reglas"], start=1)
+        ]
+
+        # Actualizacion atomica: si algo fallo arriba, se conserva el estado previo
+        self.metadatos = dict(datos.get("metadatos", {}))
+        self._reglas = reglas_validadas
+        logger.info("Base de conocimiento cargada: %d reglas desde %s", len(self._reglas), self.ruta_json)
 
     def obtener_reglas(self, modulo: Optional[str] = None) -> List[Regla]:
         """Devuelve todas las reglas o las filtradas por modulo operativo"""

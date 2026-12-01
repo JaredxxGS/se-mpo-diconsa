@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from core.motor_inferencia import MotorInferencia
+from core.validacion import ErrorValidacionEntrada, validar_hechos_resurtido
 from ui.panel_resultados import PanelResultados
 from ui.scroll_frame import FrameConScroll
 
@@ -169,43 +170,21 @@ class TabResurtido(ttk.Frame):
         self.panel_resultados.grid(row=0, column=1, sticky="nsew")
 
     def _evaluar(self) -> None:
-        nombre = self.var_producto.get().strip() or "Producto sin nombre"
         try:
-            stock_alm = int(self.var_stock_almacen.get().strip())
-            stock_piso = int(self.var_stock_piso.get().strip())
-            stock_min = int(self.var_stock_minimo.get().strip())
-            dias_lote = int(self.var_dias_lote.get().strip())
-        except ValueError:
-            messagebox.showwarning(
-                "Datos inválidos",
-                "Las cantidades de inventario y días de caducidad deben ser números enteros",
+            nombre, hechos = validar_hechos_resurtido(
+                nombre_producto=self.var_producto.get(),
+                categoria_venta=CATEGORIAS_VENTA[self.var_cat_venta.get()],
+                rotacion=NIVELES_ROTACION[self.var_rotacion.get()],
+                stock_almacen=self.var_stock_almacen.get(),
+                stock_piso=self.var_stock_piso.get(),
+                stock_minimo_piso=self.var_stock_minimo.get(),
+                dias_caducidad_lote=self.var_dias_lote.get(),
+                espacios_vacios_frente=self.var_espacios.get(),
+                hay_merma_en_piso=self.var_merma_piso.get(),
             )
+        except ErrorValidacionEntrada as exc:
+            messagebox.showwarning("Datos inválidos", str(exc))
             return
-
-        if stock_alm < 0 or stock_piso < 0 or dias_lote < 0:
-            messagebox.showwarning(
-                "Datos inválidos",
-                "Las existencias y los días de caducidad no pueden ser negativos",
-            )
-            return
-
-        if stock_min < 1:
-            messagebox.showwarning(
-                "Dato inválido",
-                "La existencia mínima permitida en anaquel debe ser al menos 1",
-            )
-            return
-
-        hechos = {
-            "hay_merma_en_piso": self.var_merma_piso.get(),
-            "stock_almacen": stock_alm,
-            "stock_piso": stock_piso,
-            "stock_minimo_piso": stock_min,
-            "espacios_vacios_frente": self.var_espacios.get(),
-            "dias_caducidad_lote": dias_lote,
-            "rotacion": NIVELES_ROTACION[self.var_rotacion.get()],
-            "categoria_venta": CATEGORIAS_VENTA[self.var_cat_venta.get()],
-        }
 
         resultado = self.motor.inferir(
             modulo="resurtido",

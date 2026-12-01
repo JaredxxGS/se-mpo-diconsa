@@ -1,5 +1,5 @@
 
-
+import logging
 import sys
 import tkinter as tk
 from pathlib import Path
@@ -11,6 +11,10 @@ from ui.ventana_principal import VentanaPrincipal
 
 
 def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
     ruta_reglas = Path(__file__).resolve().parent / "data" / "base_conocimiento.json"
     try:
         base_conocimiento = BaseConocimiento(ruta_reglas)

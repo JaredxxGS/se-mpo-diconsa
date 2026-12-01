@@ -15,14 +15,20 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 8, Pasos 1 y 1-2 (Recepción de Almacén)",
       "condiciones": [
-        { "hecho": "formulario_coincide", "operador": "==", "valor": false }
+        {
+          "hecho": "formulario_coincide",
+          "operador": "==",
+          "valor": false
+        }
       ],
       "hechos_derivados": {
         "estado_recepcion": "pausado",
         "apto_almacenar": false
       },
       "recomendacion": "PAUSAR RECEPCIÓN: La mercancía física no coincide con el formulario de entrega (cantidad, descripción o referencia); anotar la discrepancia y notificar al Supervisor antes de recibir el pedido",
-      "explicacion": "El manual establece confirmar que el albarán o formulario coincida exactamente con lo entregado antes de ingresar productos al almacén"
+      "explicacion": "El manual establece confirmar que el albarán o formulario coincida exactamente con lo entregado antes de ingresar productos al almacén",
+      "terminal": true,
+      "grupo_exclusion": null
     },
     {
       "id": "R-REC-02",
@@ -33,14 +39,20 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 8, Pasos 1-2 y 1-2-1; Página 7 (Responsables)",
       "condiciones": [
-        { "hecho": "producto_danado", "operador": "==", "valor": true }
+        {
+          "hecho": "producto_danado",
+          "operador": "==",
+          "valor": true
+        }
       ],
       "hechos_derivados": {
         "estado_recepcion": "rechazado",
         "apto_almacenar": false
       },
       "recomendacion": "RECHAZAR Y DEVOLVER AL DISTRIBUIDOR: Registrar los productos dañados, rotos o maltratados en el formulario de entrega y regresarlos al proveedor con autorización del Supervisor",
-      "explicacion": "El Encargado de Almacén tiene autoridad para pausar la recepción ante daños físicos y devolver la mercancía no conforme al distribuidor"
+      "explicacion": "El Encargado de Almacén tiene autoridad para pausar la recepción ante daños físicos y devolver la mercancía no conforme al distribuidor",
+      "terminal": true,
+      "grupo_exclusion": null
     },
     {
       "id": "R-REC-03",
@@ -51,14 +63,20 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 8, Pasos 1-3 y 1-2-1",
       "condiciones": [
-        { "hecho": "dias_caducidad", "operador": "<=", "valor": 0 }
+        {
+          "hecho": "dias_caducidad",
+          "operador": "<=",
+          "valor": 0
+        }
       ],
       "hechos_derivados": {
         "estado_recepcion": "rechazado",
         "apto_almacenar": false
       },
       "recomendacion": "RECHAZAR LOTE CADUCADO: No ingresar el producto al almacén; anotar el lote vencido en el formulario de entrega y regresarlo de inmediato al distribuidor",
-      "explicacion": "Ningún artículo con fecha de caducidad vencida (0 días o menos de vida útil) debe incorporarse al inventario activo"
+      "explicacion": "Ningún artículo con fecha de caducidad vencida (0 días o menos de vida útil) debe incorporarse al inventario activo",
+      "terminal": true,
+      "grupo_exclusion": null
     },
     {
       "id": "R-REC-04",
@@ -69,10 +87,26 @@
       "factor_certeza": 0.95,
       "referencia_manual": "Página 7 (Supervisor) y Página 9, Paso 5 (PEPS)",
       "condiciones": [
-        { "hecho": "formulario_coincide", "operador": "==", "valor": true },
-        { "hecho": "producto_danado", "operador": "==", "valor": false },
-        { "hecho": "dias_caducidad", "operador": ">=", "valor": 1 },
-        { "hecho": "dias_caducidad", "operador": "<=", "valor": 15 }
+        {
+          "hecho": "formulario_coincide",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "producto_danado",
+          "operador": "==",
+          "valor": false
+        },
+        {
+          "hecho": "dias_caducidad",
+          "operador": ">=",
+          "valor": 1
+        },
+        {
+          "hecho": "dias_caducidad",
+          "operador": "<=",
+          "valor": 15
+        }
       ],
       "hechos_derivados": {
         "estado_recepcion": "revision_supervisor",
@@ -80,7 +114,9 @@
         "prioridad_peps": "alta"
       },
       "recomendacion": "VALIDACIÓN DE SUPERVISOR (CADUCIDAD PRÓXIMA): El lote tiene 15 días o menos de vida útil; consultar al Supervisor si se rechaza y, en caso de aceptarse, ingresarlo con prioridad PEPS inmediata",
-      "explicacion": "El Supervisor debe autorizar el rechazo o ingreso condicionado de productos con caducidad próxima para prevenir mermas"
+      "explicacion": "El Supervisor debe autorizar el rechazo o ingreso condicionado de productos con caducidad próxima para prevenir mermas",
+      "terminal": false,
+      "grupo_exclusion": "decision_ingreso"
     },
     {
       "id": "R-REC-05",
@@ -91,9 +127,21 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 8, Paso 2",
       "condiciones": [
-        { "hecho": "formulario_coincide", "operador": "==", "valor": true },
-        { "hecho": "producto_danado", "operador": "==", "valor": false },
-        { "hecho": "dias_caducidad", "operador": ">", "valor": 15 }
+        {
+          "hecho": "formulario_coincide",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "producto_danado",
+          "operador": "==",
+          "valor": false
+        },
+        {
+          "hecho": "dias_caducidad",
+          "operador": ">",
+          "valor": 15
+        }
       ],
       "hechos_derivados": {
         "estado_recepcion": "aprobado",
@@ -101,7 +149,9 @@
         "prioridad_peps": "normal"
       },
       "recomendacion": "INGRESO APROBADO: Trasladar la mercancía al almacén y preparar el formulario para su clasificación en el área asignada",
-      "explicacion": "El producto cumple con la verificación documental, integridad física y vida útil vigente superior a 15 días"
+      "explicacion": "El producto cumple con la verificación documental, integridad física y vida útil vigente superior a 15 días",
+      "terminal": false,
+      "grupo_exclusion": "decision_ingreso"
     },
     {
       "id": "R-REC-06",
@@ -112,14 +162,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 9, Pasos 4 y 4-1; Página 28 (Zona de Resguardo y Mermas)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "hay_caducados_en_almacen", "operador": "==", "valor": true }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "hay_caducados_en_almacen",
+          "operador": "==",
+          "valor": true
+        }
       ],
       "hechos_derivados": {
         "requiere_cuarentena": true
       },
       "recomendacion": "AISLAR MERMA EXISTENTE: Antes de acomodar el lote nuevo, retirar los productos caducados ya almacenados y depositarlos en la Zona Aislada de Mermas y Cuarentena (Área 3, esquina final de la Pared Derecha)",
-      "explicacion": "La mercancía vencida debe aislarse de los productos sanos hasta que el Supervisor autorice su baja y devolución al proveedor"
+      "explicacion": "La mercancía vencida debe aislarse de los productos sanos hasta que el Supervisor autorice su baja y devolución al proveedor",
+      "terminal": false,
+      "grupo_exclusion": null
     },
     {
       "id": "R-ALM-01",
@@ -130,15 +190,29 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Páginas 26 y 27 (Área 1: Pared Izquierda)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "categoria", "operador": "==", "valor": "quimicos_limpieza" },
-        { "hecho": "es_liquido_fuerte", "operador": "==", "valor": true }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria",
+          "operador": "==",
+          "valor": "quimicos_limpieza"
+        },
+        {
+          "hecho": "es_liquido_fuerte",
+          "operador": "==",
+          "valor": true
+        }
       ],
       "hechos_derivados": {
         "ubicacion_almacen": "Área 1 (Pared Izquierda) — Estante 4, Repisas Inferiores"
       },
       "recomendacion": "UBICACIÓN: Área 1 (Pared Izquierda, cerca de la puerta y ventilación) hacia Estante 4, REPISAS INFERIORES; nunca mezclar con alimentos",
-      "explicacion": "Los químicos fuertes o líquidos (como cloro o desinfectantes) van en repisas bajas para evitar que un derrame contamine otros productos"
+      "explicacion": "Los químicos fuertes o líquidos (como cloro o desinfectantes) van en repisas bajas para evitar que un derrame contamine otros productos",
+      "terminal": false,
+      "grupo_exclusion": "ubicacion_almacen"
     },
     {
       "id": "R-ALM-02",
@@ -149,15 +223,29 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Páginas 26 y 27 (Área 1: Pared Izquierda)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "categoria", "operador": "==", "valor": "quimicos_limpieza" },
-        { "hecho": "es_liquido_fuerte", "operador": "==", "valor": false }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria",
+          "operador": "==",
+          "valor": "quimicos_limpieza"
+        },
+        {
+          "hecho": "es_liquido_fuerte",
+          "operador": "==",
+          "valor": false
+        }
       ],
       "hechos_derivados": {
         "ubicacion_almacen": "Área 1 (Pared Izquierda) — Estante 4, Repisas Medias o Superiores"
       },
       "recomendacion": "UBICACIÓN: Área 1 (Pared Izquierda, zona ventilada) hacia Estante 4, REPISAS MEDIAS O SUPERIORES; mantener exclusividad del estante metálico para químicos",
-      "explicacion": "Detergentes en polvo y jabones en barra pertenecen al Estante 4 por encima de los químicos líquidos corrosivos"
+      "explicacion": "Detergentes en polvo y jabones en barra pertenecen al Estante 4 por encima de los químicos líquidos corrosivos",
+      "terminal": false,
+      "grupo_exclusion": "ubicacion_almacen"
     },
     {
       "id": "R-ALM-03",
@@ -168,14 +256,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Páginas 26 y 27 (Área 1 — Estante 5)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "categoria", "operador": "==", "valor": "papel_higiene" }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria",
+          "operador": "==",
+          "valor": "papel_higiene"
+        }
       ],
       "hechos_derivados": {
         "ubicacion_almacen": "Área 1 (Final de Pared Izquierda) — Estante 5 (Barrera Neutral)"
       },
       "recomendacion": "UBICACIÓN: Área 1 (final de la Pared Izquierda) hacia Estante 5 (Papel Higiénico y Servilletas)",
-      "explicacion": "El Estante 5 funciona como barrera física neutral entre la zona de químicos y la zona de alimentos secos"
+      "explicacion": "El Estante 5 funciona como barrera física neutral entre la zona de químicos y la zona de alimentos secos",
+      "terminal": false,
+      "grupo_exclusion": "ubicacion_almacen"
     },
     {
       "id": "R-ALM-04",
@@ -186,15 +284,29 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Páginas 26 y 27 (Área 2: Pared de Fondo — Estante 1)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "categoria", "operador": "==", "valor": "enlatados_aceites" },
-        { "hecho": "peso_nivel", "operador": "==", "valor": "pesado" }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria",
+          "operador": "==",
+          "valor": "enlatados_aceites"
+        },
+        {
+          "hecho": "peso_nivel",
+          "operador": "==",
+          "valor": "pesado"
+        }
       ],
       "hechos_derivados": {
         "ubicacion_almacen": "Área 2 (Pared de Fondo) — Estante 1, Repisas Inferiores"
       },
       "recomendacion": "UBICACIÓN: Área 2 (Pared de Fondo, zona fresca protegida del sol) hacia Estante 1 (Enlatados, Aceites y Conservas), REPISAS INFERIORES",
-      "explicacion": "Las cajas pesadas de aceite o conservas se colocan en niveles bajos para estabilidad estructural y seguridad del personal"
+      "explicacion": "Las cajas pesadas de aceite o conservas se colocan en niveles bajos para estabilidad estructural y seguridad del personal",
+      "terminal": false,
+      "grupo_exclusion": "ubicacion_almacen"
     },
     {
       "id": "R-ALM-05",
@@ -205,15 +317,29 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Páginas 26 y 27 (Área 2: Pared de Fondo — Estante 1)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "categoria", "operador": "==", "valor": "enlatados_aceites" },
-        { "hecho": "peso_nivel", "operador": "!=", "valor": "pesado" }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria",
+          "operador": "==",
+          "valor": "enlatados_aceites"
+        },
+        {
+          "hecho": "peso_nivel",
+          "operador": "!=",
+          "valor": "pesado"
+        }
       ],
       "hechos_derivados": {
         "ubicacion_almacen": "Área 2 (Pared de Fondo) — Estante 1, Repisas Medias"
       },
       "recomendacion": "UBICACIÓN: Área 2 (Pared de Fondo) hacia Estante 1 (Enlatados, Aceites y Conservas), REPISAS MEDIAS",
-      "explicacion": "Los envases no pesados de la categoría de conservas ocupan las repisas intermedias del Estante 1"
+      "explicacion": "Los envases no pesados de la categoría de conservas ocupan las repisas intermedias del Estante 1",
+      "terminal": false,
+      "grupo_exclusion": "ubicacion_almacen"
     },
     {
       "id": "R-ALM-06",
@@ -224,15 +350,29 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Páginas 26 y 27 (Área 2: Pared de Fondo — Estante 2)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "categoria", "operador": "==", "valor": "granos_basicos" },
-        { "hecho": "peso_nivel", "operador": "==", "valor": "pesado" }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria",
+          "operador": "==",
+          "valor": "granos_basicos"
+        },
+        {
+          "hecho": "peso_nivel",
+          "operador": "==",
+          "valor": "pesado"
+        }
       ],
       "hechos_derivados": {
         "ubicacion_almacen": "Área 2 (Pared de Fondo) — Estante 2, Repisas Inferiores"
       },
       "recomendacion": "UBICACIÓN: Área 2 (Pared de Fondo) hacia Estante 2 (Arroz, Frijol, Azúcar, Semillas y Harinas), REPISAS INFERIORES",
-      "explicacion": "Los sacos o paquetes pesados de granos básicos y azúcar se asignan a la parte baja del Estante 2"
+      "explicacion": "Los sacos o paquetes pesados de granos básicos y azúcar se asignan a la parte baja del Estante 2",
+      "terminal": false,
+      "grupo_exclusion": "ubicacion_almacen"
     },
     {
       "id": "R-ALM-07",
@@ -243,15 +383,29 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Páginas 26 y 27 (Área 2: Pared de Fondo — Estante 2)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "categoria", "operador": "==", "valor": "granos_basicos" },
-        { "hecho": "peso_nivel", "operador": "!=", "valor": "pesado" }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria",
+          "operador": "==",
+          "valor": "granos_basicos"
+        },
+        {
+          "hecho": "peso_nivel",
+          "operador": "!=",
+          "valor": "pesado"
+        }
       ],
       "hechos_derivados": {
         "ubicacion_almacen": "Área 2 (Pared de Fondo) — Estante 2, Repisas Medias"
       },
       "recomendacion": "UBICACIÓN: Área 2 (Pared de Fondo) hacia Estante 2 (Arroz, Frijol, Azúcar, Semillas y Pastas), REPISAS MEDIAS",
-      "explicacion": "Los abarrotes secos empacados de peso moderado se almacenan en las repisas medias del Estante 2"
+      "explicacion": "Los abarrotes secos empacados de peso moderado se almacenan en las repisas medias del Estante 2",
+      "terminal": false,
+      "grupo_exclusion": "ubicacion_almacen"
     },
     {
       "id": "R-ALM-08",
@@ -262,14 +416,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Páginas 26 y 27 (Área 2: Pared de Fondo — Estante 3)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "categoria", "operador": "==", "valor": "pan_galletas_cereales" }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria",
+          "operador": "==",
+          "valor": "pan_galletas_cereales"
+        }
       ],
       "hechos_derivados": {
         "ubicacion_almacen": "Área 2 (Pared de Fondo) — Estante 3, Repisas Superiores"
       },
       "recomendacion": "UBICACIÓN: Área 2 (Pared de Fondo) hacia Estante 3 (Galletas, Pan y Cereales), REPISAS SUPERIORES",
-      "explicacion": "Los productos ligeros y frágiles se ubican en las repisas superiores para evitar aplastamiento y facilitar su inspección"
+      "explicacion": "Los productos ligeros y frágiles se ubican en las repisas superiores para evitar aplastamiento y facilitar su inspección",
+      "terminal": false,
+      "grupo_exclusion": "ubicacion_almacen"
     },
     {
       "id": "R-ALM-09",
@@ -280,14 +444,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Páginas 26 y 28 (Área 3: Pared Derecha — Estante 6)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "categoria", "operador": "==", "valor": "bebidas" }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria",
+          "operador": "==",
+          "valor": "bebidas"
+        }
       ],
       "hechos_derivados": {
         "ubicacion_almacen": "Área 3 (Pared Derecha) — Estante 6 (Bebidas)"
       },
       "recomendacion": "UBICACIÓN: Área 3 (Pared Derecha) hacia Estante 6 (Cajas de Agua, Jugos y Refrescos); mantener acceso despejado hacia el piso de ventas",
-      "explicacion": "Al ser productos de alta rotación y peso considerable, se ubican en la Pared Derecha para agilizar el surtido al mostrador y refrigerador"
+      "explicacion": "Al ser productos de alta rotación y peso considerable, se ubican en la Pared Derecha para agilizar el surtido al mostrador y refrigerador",
+      "terminal": false,
+      "grupo_exclusion": "ubicacion_almacen"
     },
     {
       "id": "R-ALM-10",
@@ -298,14 +472,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 5 (Tarima), Páginas 26 y 28 (Área 4: Espacio Central)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "categoria", "operador": "==", "valor": "bultos_pesados" }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria",
+          "operador": "==",
+          "valor": "bultos_pesados"
+        }
       ],
       "hechos_derivados": {
         "ubicacion_almacen": "Área 4 (Espacio Central) — Tarima a 15 centímetros del suelo"
       },
       "recomendacion": "UBICACIÓN: Área 4 (Espacio Central) — colocar sobre TARIMA limpia a mínimo 15 centímetros del suelo, respetando pasillos libres de 60 a 80 centímetros alrededor",
-      "explicacion": "Los bultos grandes y pesados (costales de maíz, alimento para mascotas) no van en estantes sino sobre tarima central"
+      "explicacion": "Los bultos grandes y pesados (costales de maíz, alimento para mascotas) no van en estantes sino sobre tarima central",
+      "terminal": false,
+      "grupo_exclusion": "ubicacion_almacen"
     },
     {
       "id": "R-ALM-11",
@@ -316,14 +500,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 5 (PEPS), Página 9 (Paso 5) y Página 27",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "prioridad_peps", "operador": "==", "valor": "normal" }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "prioridad_peps",
+          "operador": "==",
+          "valor": "normal"
+        }
       ],
       "hechos_derivados": {
         "peps_aplicado": true
       },
       "recomendacion": "APLICAR CRITERIO PEPS: Comparar fechas de caducidad; mover la mercancía anterior (menor vida útil) hacia el frente y colocar el lote nuevo al fondo de la repisa",
-      "explicacion": "El acomodo Primeras Entradas, Primeras Salidas evita mermas por caducidad"
+      "explicacion": "El acomodo Primeras Entradas, Primeras Salidas evita mermas por caducidad",
+      "terminal": false,
+      "grupo_exclusion": "ordenamiento_peps"
     },
     {
       "id": "R-ALM-12",
@@ -334,14 +528,24 @@
       "factor_certeza": 0.95,
       "referencia_manual": "Página 5 (PEPS) y Página 9 (Paso 5)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true },
-        { "hecho": "prioridad_peps", "operador": "==", "valor": "alta" }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "prioridad_peps",
+          "operador": "==",
+          "valor": "alta"
+        }
       ],
       "hechos_derivados": {
         "peps_aplicado": true
       },
       "recomendacion": "PEPS PRIORITARIO: Debido a su corta vida útil (15 días o menos), verificar si caduca antes que el lote actual; de ser así, ubicarlo AL FRENTE para salida inmediata a piso de ventas",
-      "explicacion": "La regla PEPS ordena estrictamente de menor a mayor vida útil independientemente del orden de llegada"
+      "explicacion": "La regla PEPS ordena estrictamente de menor a mayor vida útil independientemente del orden de llegada",
+      "terminal": false,
+      "grupo_exclusion": "ordenamiento_peps"
     },
     {
       "id": "R-ALM-13",
@@ -352,15 +556,20 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Páginas 28 y 29 (Medidas Obligatorias para Todas las Áreas)",
       "condiciones": [
-        { "hecho": "apto_almacenar", "operador": "==", "valor": true }
+        {
+          "hecho": "apto_almacenar",
+          "operador": "==",
+          "valor": true
+        }
       ],
       "hechos_derivados": {
         "normativa_verificada": true
       },
       "recomendacion": "NORMATIVA OBLIGATORIA: Respetar 15 centímetros de separación respecto a paredes, dejar mínimo 50 centímetros libres del techo y retirar cartones húmedos o basura para prevenir plagas",
-      "explicacion": "Las distancias mínimas evitan humedad, calentamiento por losa y facilitan la auditoría del Supervisor"
+      "explicacion": "Las distancias mínimas evitan humedad, calentamiento por losa y facilitan la auditoría del Supervisor",
+      "terminal": false,
+      "grupo_exclusion": null
     },
-
     {
       "id": "R-RES-01",
       "modulo": "resurtido",
@@ -370,13 +579,19 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 17, Paso 3 (Mantenimiento y Resurtido de Piso de Ventas)",
       "condiciones": [
-        { "hecho": "hay_merma_en_piso", "operador": "==", "valor": true }
+        {
+          "hecho": "hay_merma_en_piso",
+          "operador": "==",
+          "valor": true
+        }
       ],
       "hechos_derivados": {
         "accion_merma_piso": true
       },
       "recomendacion": "RETIRAR MERMA DEL EXHIBIDOR: Separar de inmediato los productos caducados o con empaques rotos del piso de ventas y llevarlos a la Zona de Mermas y Cuarentena (Pared Derecha del Almacén) para que el Supervisor autorice su baja",
-      "explicacion": "Está prohibido mantener productos vencidos o dañados al alcance del cliente; deben aislarse para cambio o reembolso"
+      "explicacion": "Está prohibido mantener productos vencidos o dañados al alcance del cliente; deben aislarse para cambio o reembolso",
+      "terminal": false,
+      "grupo_exclusion": null
     },
     {
       "id": "R-RES-02",
@@ -387,14 +602,20 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 11, Paso 2 (Salida de Mercancía al Piso de Ventas)",
       "condiciones": [
-        { "hecho": "stock_almacen", "operador": "==", "valor": 0 }
+        {
+          "hecho": "stock_almacen",
+          "operador": "==",
+          "valor": 0
+        }
       ],
       "hechos_derivados": {
         "estado_resurtido": "faltante",
         "puede_resurtir": false
       },
       "recomendacion": "FALTANTE EN ALMACÉN: Existencia en almacén en 0 unidades; notificar de inmediato al Encargado de Ventas y al Supervisor para generar solicitud de pedido al proveedor",
-      "explicacion": "Al no existir inventario en almacén finaliza el flujo de resurtido y se activa la reposición con proveedor"
+      "explicacion": "Al no existir inventario en almacén finaliza el flujo de resurtido y se activa la reposición con proveedor",
+      "terminal": true,
+      "grupo_exclusion": "decision_resurtido"
     },
     {
       "id": "R-RES-03",
@@ -405,15 +626,25 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 11, Paso 2-1 y Página 17, Paso 2",
       "condiciones": [
-        { "hecho": "stock_almacen", "operador": ">", "valor": 0 },
-        { "hecho": "stock_piso", "operador": "<=", "valor_hecho": "stock_minimo_piso" }
+        {
+          "hecho": "stock_almacen",
+          "operador": ">",
+          "valor": 0
+        },
+        {
+          "hecho": "stock_piso",
+          "operador": "<=",
+          "valor_hecho": "stock_minimo_piso"
+        }
       ],
       "hechos_derivados": {
         "estado_resurtido": "resurtir",
         "puede_resurtir": true
       },
       "recomendacion": "RESURTIDO REQUERIDO: La existencia en piso de ventas está en o por debajo del mínimo configurado; extraer mercancía del almacén aplicando estrictamente el criterio PEPS",
-      "explicacion": "Se evita el desabasto en anaquel atendiendo la solicitud de resurtido del Encargado de Ventas"
+      "explicacion": "Se evita el desabasto en anaquel atendiendo la solicitud de resurtido del Encargado de Ventas",
+      "terminal": false,
+      "grupo_exclusion": "decision_resurtido"
     },
     {
       "id": "R-RES-04",
@@ -424,16 +655,30 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 17, Pasos 2, 4 y 5",
       "condiciones": [
-        { "hecho": "stock_almacen", "operador": ">", "valor": 0 },
-        { "hecho": "stock_piso", "operador": ">", "valor_hecho": "stock_minimo_piso" },
-        { "hecho": "espacios_vacios_frente", "operador": "==", "valor": false }
+        {
+          "hecho": "stock_almacen",
+          "operador": ">",
+          "valor": 0
+        },
+        {
+          "hecho": "stock_piso",
+          "operador": ">",
+          "valor_hecho": "stock_minimo_piso"
+        },
+        {
+          "hecho": "espacios_vacios_frente",
+          "operador": "==",
+          "valor": false
+        }
       ],
       "hechos_derivados": {
         "estado_resurtido": "suficiente",
         "puede_resurtir": false
       },
       "recomendacion": "NO REQUIERE RESURTIDO: El anaquel cuenta con existencia suficiente y sin huecos visibles; en tiempos libres sin clientes, solo frentear etiquetas y sacudir el polvo del anaquel",
-      "explicacion": "Optimiza el tiempo del personal evitando traslados innecesarios cuando el piso de ventas está abastecido"
+      "explicacion": "Optimiza el tiempo del personal evitando traslados innecesarios cuando el piso de ventas está abastecido",
+      "terminal": false,
+      "grupo_exclusion": "decision_resurtido"
     },
     {
       "id": "R-RES-05",
@@ -441,19 +686,33 @@
       "nombre": "Resurtido visual por espacios vacíos en frentes",
       "prioridad": 82,
       "severidad": "operativa",
-      "factor_certeza": 0.90,
+      "factor_certeza": 0.9,
       "referencia_manual": "Página 5 (Frentear) y Página 17, Paso 2",
       "condiciones": [
-        { "hecho": "stock_almacen", "operador": ">", "valor": 0 },
-        { "hecho": "stock_piso", "operador": ">", "valor_hecho": "stock_minimo_piso" },
-        { "hecho": "espacios_vacios_frente", "operador": "==", "valor": true }
+        {
+          "hecho": "stock_almacen",
+          "operador": ">",
+          "valor": 0
+        },
+        {
+          "hecho": "stock_piso",
+          "operador": ">",
+          "valor_hecho": "stock_minimo_piso"
+        },
+        {
+          "hecho": "espacios_vacios_frente",
+          "operador": "==",
+          "valor": true
+        }
       ],
       "hechos_derivados": {
         "estado_resurtido": "resurtir_visual",
         "puede_resurtir": true
       },
       "recomendacion": "RESURTIDO COMPLEMENTARIO: Aunque se supera el mínimo numérico, existen huecos en el estante; resurtir piezas adicionales y frentear para mantener apariencia de tienda llena",
-      "explicacion": "El manual prioriza la apariencia completa de estantes y refrigeradores durante los recorridos de mantenimiento"
+      "explicacion": "El manual prioriza la apariencia completa de estantes y refrigeradores durante los recorridos de mantenimiento",
+      "terminal": false,
+      "grupo_exclusion": "decision_resurtido"
     },
     {
       "id": "R-RES-06",
@@ -464,14 +723,24 @@
       "factor_certeza": 0.95,
       "referencia_manual": "Página 5 (PEPS) y Página 11, Paso 2-1",
       "condiciones": [
-        { "hecho": "puede_resurtir", "operador": "==", "valor": true },
-        { "hecho": "dias_caducidad_lote", "operador": "<=", "valor": 15 }
+        {
+          "hecho": "puede_resurtir",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "dias_caducidad_lote",
+          "operador": "<=",
+          "valor": 15
+        }
       ],
       "hechos_derivados": {
         "urgencia_peps": true
       },
       "recomendacion": "ALERTA PEPS URGENTE: El lote en almacén caduca en 15 días o menos; extraerlo con máxima prioridad y exhibirlo al frente del anaquel para agilizar su venta y evitar merma",
-      "explicacion": "Priorizar los productos de menor vida útil reduce pérdidas económicas por caducidad"
+      "explicacion": "Priorizar los productos de menor vida útil reduce pérdidas económicas por caducidad",
+      "terminal": false,
+      "grupo_exclusion": null
     },
     {
       "id": "R-RES-07",
@@ -482,14 +751,24 @@
       "factor_certeza": 0.95,
       "referencia_manual": "Página 7 (Supervisor) y Página 28 (Alta Rotación)",
       "condiciones": [
-        { "hecho": "puede_resurtir", "operador": "==", "valor": true },
-        { "hecho": "rotacion", "operador": "==", "valor": "alta" }
+        {
+          "hecho": "puede_resurtir",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "rotacion",
+          "operador": "==",
+          "valor": "alta"
+        }
       ],
       "hechos_derivados": {
         "prioridad_frentes": "alta"
       },
       "recomendacion": "ALTA ROTACIÓN: Trasladar cantidad suficiente para cubrir múltiples frentes en exhibición y programar revisiones frecuentes durante los tiempos libres sin clientes en caja",
-      "explicacion": "Los artículos de alta demanda requieren mayor disponibilidad en piso de ventas para evitar quiebres de inventario"
+      "explicacion": "Los artículos de alta demanda requieren mayor disponibilidad en piso de ventas para evitar quiebres de inventario",
+      "terminal": false,
+      "grupo_exclusion": null
     },
     {
       "id": "R-RES-08",
@@ -500,14 +779,24 @@
       "factor_certeza": 0.95,
       "referencia_manual": "Página 11, Paso 2 (Control de Existencias)",
       "condiciones": [
-        { "hecho": "stock_almacen", "operador": ">", "valor": 0 },
-        { "hecho": "stock_almacen", "operador": "<=", "valor": 5 }
+        {
+          "hecho": "stock_almacen",
+          "operador": ">",
+          "valor": 0
+        },
+        {
+          "hecho": "stock_almacen",
+          "operador": "<=",
+          "valor": 5
+        }
       ],
       "hechos_derivados": {
         "alerta_pedido_preventivo": true
       },
       "recomendacion": "RESERVA BAJA EN ALMACÉN: Quedan 5 unidades o menos en bodega; notificar preventivamente al Supervisor para incluir este artículo en el próximo pedido a proveedor",
-      "explicacion": "Anticipar la reposición antes de llegar a 0 unidades evita faltantes en el mostrador"
+      "explicacion": "Anticipar la reposición antes de llegar a 0 unidades evita faltantes en el mostrador",
+      "terminal": false,
+      "grupo_exclusion": null
     },
     {
       "id": "R-PV-01",
@@ -518,14 +807,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 29 (Plano de Piso de Ventas)",
       "condiciones": [
-        { "hecho": "puede_resurtir", "operador": "==", "valor": true },
-        { "hecho": "categoria_venta", "operador": "==", "valor": "pan_galletas_botanas" }
+        {
+          "hecho": "puede_resurtir",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria_venta",
+          "operador": "==",
+          "valor": "pan_galletas_botanas"
+        }
       ],
       "hechos_derivados": {
         "destino_piso_ventas": "Pasillo Derecho — Anaquel A1 (Pan, Galletas y Botanas)"
       },
       "recomendacion": "RUTA DE RESURTIDO: Extraer de Área 2 (Estante 3) y colocar en Piso de Ventas en PASILLO DERECHO, ANAQUEL A1 (Pan, Galletas y Botanas)",
-      "explicacion": "Corresponde a la distribución estratégica definida en el Plano de Piso de Ventas"
+      "explicacion": "Corresponde a la distribución estratégica definida en el Plano de Piso de Ventas",
+      "terminal": false,
+      "grupo_exclusion": "destino_piso_ventas"
     },
     {
       "id": "R-PV-02",
@@ -536,14 +835,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 29 (Plano de Piso de Ventas)",
       "condiciones": [
-        { "hecho": "puede_resurtir", "operador": "==", "valor": true },
-        { "hecho": "categoria_venta", "operador": "==", "valor": "abarrotes_secos" }
+        {
+          "hecho": "puede_resurtir",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria_venta",
+          "operador": "==",
+          "valor": "abarrotes_secos"
+        }
       ],
       "hechos_derivados": {
         "destino_piso_ventas": "Pasillo Derecho — Anaquel A2 (Abarrotes Secos)"
       },
       "recomendacion": "RUTA DE RESURTIDO: Extraer de Área 2 (Estantes 1 o 2) y colocar en Piso de Ventas en PASILLO DERECHO, ANAQUEL A2 (Arroz, Frijol, Aceite y Conservas)",
-      "explicacion": "Mantiene los abarrotes secos separados del pasillo de limpieza e higiene"
+      "explicacion": "Mantiene los abarrotes secos separados del pasillo de limpieza e higiene",
+      "terminal": false,
+      "grupo_exclusion": "destino_piso_ventas"
     },
     {
       "id": "R-PV-03",
@@ -554,14 +863,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 29 (Plano de Piso de Ventas)",
       "condiciones": [
-        { "hecho": "puede_resurtir", "operador": "==", "valor": true },
-        { "hecho": "categoria_venta", "operador": "==", "valor": "papel_cuidado_personal" }
+        {
+          "hecho": "puede_resurtir",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria_venta",
+          "operador": "==",
+          "valor": "papel_cuidado_personal"
+        }
       ],
       "hechos_derivados": {
         "destino_piso_ventas": "Pasillo Izquierdo — Anaquel L1 (Papel Higiénico y Cuidado Personal)"
       },
       "recomendacion": "RUTA DE RESURTIDO: Extraer de Área 1 (Estante 5) y colocar en Piso de Ventas en PASILLO IZQUIERDO, ANAQUEL L1 (Papel Higiénico y Cuidado Personal)",
-      "explicacion": "Agrupa productos de higiene personal en el pasillo izquierdo"
+      "explicacion": "Agrupa productos de higiene personal en el pasillo izquierdo",
+      "terminal": false,
+      "grupo_exclusion": "destino_piso_ventas"
     },
     {
       "id": "R-PV-04",
@@ -572,14 +891,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 29 (Plano de Piso de Ventas)",
       "condiciones": [
-        { "hecho": "puede_resurtir", "operador": "==", "valor": true },
-        { "hecho": "categoria_venta", "operador": "==", "valor": "quimicos_limpieza" }
+        {
+          "hecho": "puede_resurtir",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria_venta",
+          "operador": "==",
+          "valor": "quimicos_limpieza"
+        }
       ],
       "hechos_derivados": {
         "destino_piso_ventas": "Pasillo Izquierdo — Anaquel L2 (Detergentes, Cloro y Jabones)"
       },
       "recomendacion": "RUTA DE RESURTIDO: Extraer de Área 1 (Estante 4) y colocar en Piso de Ventas en PASILLO IZQUIERDO, ANAQUEL L2 (Detergentes, Cloro y Jabones)",
-      "explicacion": "Asegura separación física total respecto al pasillo de alimentos"
+      "explicacion": "Asegura separación física total respecto al pasillo de alimentos",
+      "terminal": false,
+      "grupo_exclusion": "destino_piso_ventas"
     },
     {
       "id": "R-PV-05",
@@ -590,14 +919,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 5 (Venta Cruzada) y Página 29 (Área de Caja)",
       "condiciones": [
-        { "hecho": "puede_resurtir", "operador": "==", "valor": true },
-        { "hecho": "categoria_venta", "operador": "==", "valor": "dulces_venta_cruzada" }
+        {
+          "hecho": "puede_resurtir",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria_venta",
+          "operador": "==",
+          "valor": "dulces_venta_cruzada"
+        }
       ],
       "hechos_derivados": {
         "destino_piso_ventas": "Área de Caja — Mostrador Principal (Venta Cruzada)"
       },
       "recomendacion": "RUTA DE RESURTIDO: Abastecer el ÁREA DE CAJA — MOSTRADOR PRINCIPAL (exhibición de dulces y venta cruzada junto a la báscula)",
-      "explicacion": "La estrategia de venta cruzada en mostrador incentiva compras complementarias al momento del cobro"
+      "explicacion": "La estrategia de venta cruzada en mostrador incentiva compras complementarias al momento del cobro",
+      "terminal": false,
+      "grupo_exclusion": "destino_piso_ventas"
     },
     {
       "id": "R-PV-06",
@@ -608,14 +947,24 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 4 (Uso de equipos), Página 17 (Paso 5) y Página 29",
       "condiciones": [
-        { "hecho": "puede_resurtir", "operador": "==", "valor": true },
-        { "hecho": "categoria_venta", "operador": "==", "valor": "bebidas_lacteos" }
+        {
+          "hecho": "puede_resurtir",
+          "operador": "==",
+          "valor": true
+        },
+        {
+          "hecho": "categoria_venta",
+          "operador": "==",
+          "valor": "bebidas_lacteos"
+        }
       ],
       "hechos_derivados": {
         "destino_piso_ventas": "Área de Caja — Refrigerador de Bebidas y Lácteos"
       },
       "recomendacion": "RUTA DE RESURTIDO: Extraer de Área 3 (Estante 6) y abastecer REFRIGERADOR DE BEBIDAS Y LÁCTEOS (Área de Caja); verificar limpieza de cristales y cierre hermético de puertas",
-      "explicacion": "Las bebidas y lácteos se exhiben refrigerados aplicando PEPS y cuidando el equipo exclusivo de la tienda"
+      "explicacion": "Las bebidas y lácteos se exhiben refrigerados aplicando PEPS y cuidando el equipo exclusivo de la tienda",
+      "terminal": false,
+      "grupo_exclusion": "destino_piso_ventas"
     },
     {
       "id": "R-PV-07",
@@ -626,13 +975,19 @@
       "factor_certeza": 1.0,
       "referencia_manual": "Página 11 (Pasos 2-1 a 4-1) y Página 17 (Pasos 2-1 y 4)",
       "condiciones": [
-        { "hecho": "puede_resurtir", "operador": "==", "valor": true }
+        {
+          "hecho": "puede_resurtir",
+          "operador": "==",
+          "valor": true
+        }
       ],
       "hechos_derivados": {
         "protocolo_traslado_emitido": true
       },
       "recomendacion": "PROTOCOLO DE EJECUCIÓN: 1) Extraer piezas frontales del almacén aplicando PEPS; 2) Trasladar en cajas o carrito sin arrastrar por el suelo; 3) Acomodar lo recién traído detrás del inventario existente en anaquel y frentear etiquetas; 4) Regresar al almacén, recorrer lo restante al frente y limpiar el espacio trasero vacío",
-      "explicacion": "Cierra el ciclo completo de resurtido dejando el almacén preparado para la próxima recepción"
+      "explicacion": "Cierra el ciclo completo de resurtido dejando el almacén preparado para la próxima recepción",
+      "terminal": false,
+      "grupo_exclusion": null
     }
   ]
 }
