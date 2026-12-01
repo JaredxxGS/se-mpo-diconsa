@@ -1,0 +1,27 @@
+# Cache y compilados de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Variables de entorno
+.env
+.env.*
+
+# Editor y sistema operativo
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Empaquetado (PyInstaller u otros)
+build/
+dist/
+*.spec
+
+# Temporales de Word
+~$*.docx
