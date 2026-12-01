@@ -1,7 +1,4 @@
-"""
-Motor de Inferencia con Encadenamiento hacia Adelante (Forward Chaining)
-y Subsistema de Explicación para SE-MPO DICONSA
-"""
+
 
 from typing import Any, Callable, Dict, List, Set
 
@@ -30,8 +27,8 @@ ORDEN_SEVERIDAD: Dict[str, int] = {
 
 class MotorInferencia:
     """
-    Evalúa hechos en memoria de trabajo frente a la Base de Conocimiento
-    en ciclos iterativos hasta alcanzar saturación (punto fijo)
+    Evalua hechos en memoria de trabajo frente a la Base de Conocimiento
+    en ciclos iterativos hasta alcanzar saturacion
     """
 
     def __init__(self, base_conocimiento: BaseConocimiento) -> None:
@@ -40,7 +37,7 @@ class MotorInferencia:
     def _evaluar_condicion(
         self, condicion: Condicion, memoria_trabajo: Dict[str, Any]
     ) -> bool:
-        """Evalúa una condición individual contra la memoria de trabajo actual"""
+        """Evalua una condicion individual contra la memoria de trabajo actual"""
         if condicion.hecho not in memoria_trabajo:
             return False
 
@@ -62,11 +59,25 @@ class MotorInferencia:
     def _regla_satisfecha(
         self, regla: Regla, memoria_trabajo: Dict[str, Any]
     ) -> bool:
-        """Verifica conjunción lógica (AND) de todas las condiciones de la regla"""
+        """Verifica conjuncion logica AND de todas las condiciones de la regla"""
         return all(
             self._evaluar_condicion(cond, memoria_trabajo)
             for cond in regla.condiciones
         )
+
+    @staticmethod
+    def _calcular_indice_confianza(recomendaciones: List[Dict[str, Any]]) -> float:
+        """
+        Calcula el indice de confianza operativa por propagacion multiplicativa
+        en cadena de los factores de certeza de las reglas activadas
+        Es un indicador operativo basado en reglas y no una probabilidad calibrada
+        """
+        if not recomendaciones:
+            return 0.0
+        acumulado = 1.0
+        for rec in recomendaciones:
+            acumulado *= float(rec["factor_certeza"])
+        return round(acumulado, 2)
 
     def inferir(
         self,
@@ -76,11 +87,11 @@ class MotorInferencia:
         max_ciclos: int = 10,
     ) -> ResultadoInferencia:
         """
-        Ejecuta el ciclo Reconocer-Actuar (encadenamiento hacia adelante):
-        1. Busca reglas no disparadas cuyas condiciones se cumplan
-        2. Resuelve conflictos ordenando por mayor prioridad
-        3. Dispara las reglas, inserta hechos derivados y registra la explicación
-        4. Repite hasta que no existan nuevas reglas activables
+        Ejecuta el ciclo Reconocer-Actuar con encadenamiento hacia adelante:
+        1) Busca reglas no disparadas cuyas condiciones se cumplan
+        2) Resuelve conflictos ordenando por mayor prioridad
+        3) Dispara las reglas, inserta hechos derivados y registra explicacion
+        4) Repite hasta que no existan nuevas reglas activables
         """
         memoria_trabajo: Dict[str, Any] = dict(hechos_iniciales)
         reglas_modulo = self.base_conocimiento.obtener_reglas(modulo)
@@ -103,7 +114,7 @@ class MotorInferencia:
                 ciclo -= 1
                 break
 
-            # Estrategia de resolución de conflictos: mayor prioridad primero
+            # Estrategia de resolucion de conflictos: mayor prioridad primero
             candidatas.sort(key=lambda r: r.prioridad, reverse=True)
 
             for regla in candidatas:
@@ -146,23 +157,20 @@ class MotorInferencia:
             principal = recomendaciones[0]
             dictamen_principal = principal["recomendacion"]
             nivel_alerta = principal["severidad"]
-            certeza_global = round(
-                sum(r["factor_certeza"] for r in recomendaciones) / len(recomendaciones),
-                2,
-            )
+            indice_confianza = self._calcular_indice_confianza(recomendaciones)
         else:
             dictamen_principal = (
-                "No se activó ninguna regla con los hechos proporcionados."
+                "No se activo ninguna regla con los hechos proporcionados"
             )
             nivel_alerta = "normativa"
-            certeza_global = 0.0
+            indice_confianza = 0.0
 
         return ResultadoInferencia(
             modulo=modulo,
             producto=nombre_producto,
             dictamen_principal=dictamen_principal,
             nivel_alerta=nivel_alerta,
-            certeza_global=certeza_global,
+            indice_confianza=indice_confianza,
             recomendaciones=recomendaciones,
             hechos_finales=memoria_trabajo,
             traza_explicacion=traza,

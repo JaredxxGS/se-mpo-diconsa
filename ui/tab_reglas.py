@@ -1,17 +1,25 @@
-"""
-Sección 3: Visor de la Base de Conocimiento y del motor de inferencia
-Demuestra la separación formal entre el conocimiento y el motor de inferencia
-"""
+
 
 import tkinter as tk
 from tkinter import messagebox, ttk
 
 from core.cargador_reglas import BaseConocimiento
 from ui.estilos import COLORES, FUENTES
+from ui.formato_hechos import (
+    SEVERIDADES_LEGIBLES,
+    VALORES_LEGIBLES,
+    formatear_condicion,
+)
+
+FILTROS_MODULO = {
+    "Todos": None,
+    "Recepción": "recepcion",
+    "Resurtido": "resurtido",
+}
 
 
 class TabBaseConocimiento(ttk.Frame):
-    """Muestra y filtra las reglas cargadas desde data/base_conocimiento.json"""
+    """Muestra y filtra las reglas cargadas desde el archivo JSON externo"""
 
     def __init__(self, parent, base_conocimiento: BaseConocimiento) -> None:
         super().__init__(parent, padding=12)
@@ -21,7 +29,6 @@ class TabBaseConocimiento(ttk.Frame):
         self._poblar_tabla()
 
     def _construir_ui(self) -> None:
-        # Barra superior
         barra = ttk.Frame(self, style="Card.TFrame", padding=10)
         barra.pack(fill="x", pady=(0, 10))
 
@@ -33,53 +40,59 @@ class TabBaseConocimiento(ttk.Frame):
 
         ttk.Label(controles, text="Filtrar módulo:", style="Card.TLabel").pack(side="left", padx=(0, 6))
         self.var_filtro = tk.StringVar(value="Todos")
-        cb = ttk.Combobox(
+        self.cb_filtro = ttk.Combobox(
             controles,
             textvariable=self.var_filtro,
-            values=["Todos", "recepcion", "resurtido"],
+            values=list(FILTROS_MODULO.keys()),
             state="readonly",
             width=14,
         )
-        cb.pack(side="left", padx=(0, 10))
-        cb.bind("<<ComboboxSelected>>", lambda _e: self._poblar_tabla())
+        self.cb_filtro.pack(side="left", padx=(0, 10))
+        self.cb_filtro.bind("<<ComboboxSelected>>", self._al_cambiar_filtro)
 
         ttk.Button(
             controles,
-            text="Recargar JSON",
+            text="Recargar archivo JSON",
             style="Secundario.TButton",
             command=self._recargar_json,
         ).pack(side="left")
 
-        # Tabla de reglas
+        # Tabla de reglas ocupando todo el ancho disponible
         marco_tabla = ttk.Frame(self, style="Card.TFrame", padding=6)
         marco_tabla.pack(fill="both", expand=True, pady=(0, 10))
+        marco_tabla.columnconfigure(0, weight=1)
+        marco_tabla.rowconfigure(0, weight=1)
 
         columnas = ("id", "modulo", "nombre", "severidad", "prioridad", "certeza", "referencia")
         self.tabla = ttk.Treeview(marco_tabla, columns=columnas, show="headings", selectmode="browse")
 
         encabezados = [
-            ("id", "ID Regla", 90),
-            ("modulo", "Módulo", 90),
-            ("nombre", "Nombre de la Regla", 290),
-            ("severidad", "Severidad", 95),
-            ("prioridad", "Prioridad", 75),
-            ("certeza", "Certeza", 70),
-            ("referencia", "Referencia en Manual V2.0", 280),
+            ("id", "Clave", 85, 75, False),
+            ("modulo", "Módulo", 95, 85, False),
+            ("nombre", "Nombre de la Regla", 350, 220, True),
+            ("severidad", "Severidad", 105, 95, False),
+            ("prioridad", "Prioridad", 75, 65, False),
+            ("certeza", "Factor", 70, 60, False),
+            ("referencia", "Referencia en Manual", 340, 220, True),
         ]
-        for col, titulo, ancho in encabezados:
+        for col, titulo, ancho, minimo, estirar in encabezados:
             self.tabla.heading(col, text=titulo)
-            self.tabla.column(col, width=ancho, anchor="w")
+            self.tabla.column(col, width=ancho, minwidth=minimo, anchor="w", stretch=estirar)
 
-        scroll = ttk.Scrollbar(marco_tabla, orient="vertical", command=self.tabla.yview)
-        self.tabla.configure(yscrollcommand=scroll.set)
-        self.tabla.pack(side="left", fill="both", expand=True)
-        scroll.pack(side="right", fill="y")
+        scroll_y = ttk.Scrollbar(marco_tabla, orient="vertical", command=self.tabla.yview)
+        scroll_x = ttk.Scrollbar(marco_tabla, orient="horizontal", command=self.tabla.xview)
+        self.tabla.configure(yscrollcommand=scroll_y.set, xscrollcommand=scroll_x.set)
+
+        self.tabla.grid(row=0, column=0, sticky="nsew")
+        scroll_y.grid(row=0, column=1, sticky="ns")
+        scroll_x.grid(row=1, column=0, sticky="ew")
+
         self.tabla.bind("<<TreeviewSelect>>", self._mostrar_detalle)
 
-        # Panel inferior de inspección formal SI -> ENTONCES
+        # Panel inferior con descripcion formal en espanol natural
         marco_det = ttk.LabelFrame(
             self,
-            text="Inspección Formal de la Regla Seleccionada (SI, ENTONCES)",
+            text="Inspección Formal de la Regla Seleccionada (SI → ENTONCES)",
             style="Card.TLabelframe",
             padding=10,
         )
@@ -89,20 +102,27 @@ class TabBaseConocimiento(ttk.Frame):
             marco_det,
             height=7,
             wrap="word",
-            font=FUENTES["codigo"],
+            font=FUENTES["cuerpo"],
             bg="#FFFFFF",
             fg=COLORES["texto"],
             relief="flat",
+            padx=6,
+            pady=4,
             state="disabled",
         )
+        self.txt_detalle.tag_configure("etiqueta", font=("Segoe UI", 10, "bold"), foreground=COLORES["primario"])
+        self.txt_detalle.tag_configure("cuerpo", font=FUENTES["cuerpo"], foreground=COLORES["texto"])
         self.txt_detalle.pack(fill="x")
+
+    def _al_cambiar_filtro(self, _event=None) -> None:
+        self.cb_filtro.selection_clear()
+        self._poblar_tabla()
 
     def _poblar_tabla(self) -> None:
         for item in self.tabla.get_children():
             self.tabla.delete(item)
 
-        filtro = self.var_filtro.get()
-        modulo = None if filtro == "Todos" else filtro
+        modulo = FILTROS_MODULO[self.var_filtro.get()]
         self._reglas_visibles = self.bc.obtener_reglas(modulo)
 
         total, conteo = self.bc.resumen_estadistico()
@@ -120,9 +140,9 @@ class TabBaseConocimiento(ttk.Frame):
                 iid=str(idx),
                 values=(
                     r.id,
-                    r.modulo,
+                    VALORES_LEGIBLES.get(r.modulo, r.modulo),
                     r.nombre,
-                    r.severidad.upper(),
+                    SEVERIDADES_LEGIBLES.get(r.severidad, r.severidad.upper()),
                     r.prioridad,
                     f"{r.factor_certeza * 100:.0f}%",
                     r.referencia_manual,
@@ -139,29 +159,18 @@ class TabBaseConocimiento(ttk.Frame):
             return
         regla = self._reglas_visibles[int(sel[0])]
 
-        conds = []
-        for c in regla.condiciones:
-            rhs = f"hecho[{c.valor_hecho}]" if c.valor_hecho else repr(c.valor)
-            conds.append(f"({c.hecho} {c.operador} {rhs})")
-        antecedente = "  Y  ".join(conds)
-
-        derivados = (
-            ", ".join(f"{k}={v}" for k, v in regla.hechos_derivados.items())
-            if regla.hechos_derivados
-            else "Ninguno"
-        )
-
-        texto = (
-            f"REGLA [{regla.id}] — {regla.nombre}  |  Fuente: {regla.referencia_manual}\n"
-            f"SI:        {antecedente}\n"
-            f"ENTONCES:  {regla.recomendacion}\n"
-            f"DERIVA:    {derivados}\n"
-            f"JUSTIFICA: {regla.explicacion}"
-        )
+        antecedente = "  Y  ".join(formatear_condicion(c) for c in regla.condiciones)
 
         self.txt_detalle.config(state="normal")
         self.txt_detalle.delete("1.0", "end")
-        self.txt_detalle.insert("1.0", texto)
+        self.txt_detalle.insert("end", f"Regla [{regla.id}] — {regla.nombre}  |  ", "etiqueta")
+        self.txt_detalle.insert("end", f"Fuente: {regla.referencia_manual}\n", "cuerpo")
+        self.txt_detalle.insert("end", "SI: ", "etiqueta")
+        self.txt_detalle.insert("end", f"{antecedente}\n", "cuerpo")
+        self.txt_detalle.insert("end", "ENTONCES: ", "etiqueta")
+        self.txt_detalle.insert("end", f"{regla.recomendacion}\n", "cuerpo")
+        self.txt_detalle.insert("end", "JUSTIFICACIÓN: ", "etiqueta")
+        self.txt_detalle.insert("end", f"{regla.explicacion}", "cuerpo")
         self.txt_detalle.config(state="disabled")
 
     def _recargar_json(self) -> None:
@@ -170,7 +179,7 @@ class TabBaseConocimiento(ttk.Frame):
             self._poblar_tabla()
             messagebox.showinfo(
                 "Base de Conocimiento",
-                "Las reglas se recargaron correctamente desde data/base_conocimiento.json",
+                "Las reglas se recargaron correctamente desde el archivo JSON",
             )
         except Exception as exc:
-            messagebox.showerror("Error al recargar JSON", str(exc))
+            messagebox.showerror("Error al recargar archivo JSON", str(exc))

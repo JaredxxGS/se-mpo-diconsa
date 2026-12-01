@@ -1,7 +1,3 @@
-"""
-Modelos de dominio para el Sistema Experto SE-MPO DICONSA
-Representa las estructuras de reglas, pasos de traza y resultados de inferencia
-"""
 
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
@@ -9,7 +5,7 @@ from typing import Any, Dict, List, Optional
 
 @dataclass(frozen=True)
 class Condicion:
-    """Representa una cláusula individual dentro del antecedente (SI) de una regla"""
+    """Representa una clausula individual dentro del antecedente SI de una regla"""
 
     hecho: str
     operador: str
@@ -19,7 +15,7 @@ class Condicion:
 
 @dataclass(frozen=True)
 class Regla:
-    """Representa una regla de producción SI-ENTONCES en la Base de Conocimiento"""
+    """Representa una regla de produccion SI-ENTONCES en la Base de Conocimiento"""
 
     id: str
     modulo: str
@@ -36,7 +32,7 @@ class Regla:
 
 @dataclass
 class PasoTraza:
-    """Registro de auditoría de una regla activada"""
+    """Registro de auditoria de una regla activada en el Modulo de Explicacion"""
 
     ciclo: int
     regla_id: str
@@ -56,7 +52,7 @@ class ResultadoInferencia:
     producto: str
     dictamen_principal: str
     nivel_alerta: str
-    certeza_global: float
+    indice_confianza: float
     recomendaciones: List[Dict[str, Any]] = field(default_factory=list)
     hechos_finales: Dict[str, Any] = field(default_factory=dict)
     traza_explicacion: List[PasoTraza] = field(default_factory=list)

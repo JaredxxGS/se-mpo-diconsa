@@ -1,3 +1,7 @@
+"""
+Script de verificacion rapida en consola para el Motor de Inferencia
+"""
+
 from pathlib import Path
 
 from core.cargador_reglas import BaseConocimiento
@@ -10,7 +14,7 @@ motor = MotorInferencia(bc)
 total, por_modulo = bc.resumen_estadistico()
 print(f"Base cargada: {total} reglas -> {por_modulo}\n")
 
-# Escenario 1: Recepción de Cloro líquido con caducidad próxima y caducados previos en anaquel
+# Escenario 1: Recepcion de Cloro liquido con caducidad proxima y caducados previos
 res1 = motor.inferir(
     modulo="recepcion",
     nombre_producto="Cloro Cloralex 1L",
@@ -24,11 +28,14 @@ res1 = motor.inferir(
         "peso_nivel": "medio",
     },
 )
-print(f"=== ESCENARIO 1 ({res1.producto}) | Ciclos: {res1.ciclos_ejecutados} | Certeza: {res1.certeza_global*100:.0f}% ===")
+print(
+    f"=== ESCENARIO 1 ({res1.producto}) | Ciclos: {res1.ciclos_ejecutados} "
+    f"| Indice confianza: {res1.indice_confianza*100:.0f}% ==="
+)
 for rec in res1.recomendaciones:
-    print(f"  [C{rec['ciclo']}][{rec['id']}][{rec['severidad'].upper()}] {rec['recomendacion']}")
+    print(f"  [C{rec['ciclo']}][{rec['id']}][{rec['severidad'].upper()}] {rec['recomendacion'].rstrip('.')}")
 
-# Escenario 2: Resurtido de Arroz con stock bajo y reserva crítica en almacén
+# Escenario 2: Resurtido de Arroz con stock bajo y reserva critica en almacen
 res2 = motor.inferir(
     modulo="resurtido",
     nombre_producto="Arroz Morelos 1kg",
@@ -43,6 +50,9 @@ res2 = motor.inferir(
         "categoria_venta": "abarrotes_secos",
     },
 )
-print(f"\n=== ESCENARIO 2 ({res2.producto}) | Ciclos: {res2.ciclos_ejecutados} | Certeza: {res2.certeza_global*100:.0f}% ===")
+print(
+    f"\n=== ESCENARIO 2 ({res2.producto}) | Ciclos: {res2.ciclos_ejecutados} "
+    f"| Indice confianza: {res2.indice_confianza*100:.0f}% ==="
+)
 for rec in res2.recomendaciones:
-    print(f"  [C{rec['ciclo']}][{rec['id']}][{rec['severidad'].upper()}] {rec['recomendacion']}")
+    print(f"  [C{rec['ciclo']}][{rec['id']}][{rec['severidad'].upper()}] {rec['recomendacion'].rstrip('.')}")

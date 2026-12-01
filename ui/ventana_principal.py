@@ -1,6 +1,4 @@
-"""
-Ventana principal de la aplicación de escritorio del sistema
-"""
+
 
 import tkinter as tk
 from tkinter import ttk
@@ -14,7 +12,7 @@ from ui.tab_resurtido import TabResurtido
 
 
 class VentanaPrincipal(tk.Tk):
-    """Contenedor raíz con encabezado institucional y pestañas operativas"""
+    """Contenedor raiz con encabezado institucional y pestanas operativas"""
 
     def __init__(self, base_conocimiento: BaseConocimiento, motor: MotorInferencia) -> None:
         super().__init__()
@@ -22,8 +20,8 @@ class VentanaPrincipal(tk.Tk):
         self.motor = motor
 
         self.title("SE-MPO DICONSA — Sistema Experto de Almacén y Resurtido PEPS")
-        self.geometry("1200x760")
-        self.minsize(1040, 660)
+        self.geometry("1180x720")
+        self.minsize(920, 600)
         self.configure(bg=COLORES["fondo"])
 
         configurar_estilos(self)
@@ -46,8 +44,8 @@ class VentanaPrincipal(tk.Tk):
         tk.Label(
             header,
             text=(
-                "Sistema Experto del Manual de Procedimientos Operativos DICONSA–SEGALMEX V2.0  |  "
-                "Módulos: Recepción de Proveedor, Clasificación en Almacén y Resurtido PEPS"
+                "Sistema Experto del Manual de Procedimientos Operativos DICONSA-SEGALMEX  |  "
+                "Encadenamiento hacia adelante (Forward Chaining)"
             ),
             bg=COLORES["primario"],
             fg="#E0ECE9",
@@ -65,9 +63,9 @@ class VentanaPrincipal(tk.Tk):
         tab2 = TabResurtido(notebook, self.motor)
         tab3 = TabBaseConocimiento(notebook, self.bc)
 
-        notebook.add(tab1, text="  1. Recepción y Almacenamiento ")
-        notebook.add(tab2, text="  2. Resurtido PEPS y Piso de Ventas ")
-        notebook.add(tab3, text="  3. Base de Conocimiento")
+        notebook.add(tab1, text="  1) Recepción y Almacenamiento  ")
+        notebook.add(tab2, text="  2) Resurtido PEPS y Piso de Ventas  ")
+        notebook.add(tab3, text="  3) Base de Conocimiento (Reglas JSON)  ")
 
     def _construir_pie(self) -> None:
         total, _ = self.bc.resumen_estadistico()
@@ -77,8 +75,8 @@ class VentanaPrincipal(tk.Tk):
         tk.Label(
             footer,
             text=(
-                f"Fuente: {self.bc.metadatos.get('fuente_conocimiento', 'MPO DICONSA V2.0')}  |  "
-                f"Reglas cargadas: {total}  |  Lenguaje Open-Source: Python 3 + Tkinter"
+                f"Fuente: {self.bc.metadatos.get('fuente_conocimiento', 'Manual de Procedimientos Operativos DICONSA')}  |  "
+                f"Reglas cargadas: {total}  |  Lenguaje Open-Source: Python 3 y Tkinter"
             ),
             bg="#E6ECE9",
             fg=COLORES["texto_suave"],

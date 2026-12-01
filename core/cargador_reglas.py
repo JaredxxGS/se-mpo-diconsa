@@ -1,16 +1,13 @@
-"""
-Módulo de adquisición y carga de la Base de Conocimiento
-"""
 
 import json
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from core.modelos import Condicion, Regla
 
 
 class BaseConocimiento:
-    """Administra las reglas de producción cargadas desde un archivo JSON externo"""
+    """Administra las reglas de produccion cargadas desde un archivo JSON externo"""
 
     def __init__(self, ruta_json: Path) -> None:
         self.ruta_json = Path(ruta_json)
@@ -22,7 +19,7 @@ class BaseConocimiento:
         """Lee y valida el archivo JSON de reglas"""
         if not self.ruta_json.exists():
             raise FileNotFoundError(
-                f"No se encontró la base de conocimiento en: {self.ruta_json}"
+                f"No se encontro la base de conocimiento en: {self.ruta_json}"
             )
 
         with self.ruta_json.open("r", encoding="utf-8") as archivo:
@@ -56,14 +53,14 @@ class BaseConocimiento:
             )
             self._reglas.append(regla)
 
-    def obtener_reglas(self, modulo: str | None = None) -> List[Regla]:
-        """Devuelve todas las reglas o las filtradas por módulo operativo"""
+    def obtener_reglas(self, modulo: Optional[str] = None) -> List[Regla]:
+        """Devuelve todas las reglas o las filtradas por modulo operativo"""
         if modulo is None:
             return list(self._reglas)
         return [r for r in self._reglas if r.modulo == modulo]
 
     def resumen_estadistico(self) -> Tuple[int, Dict[str, int]]:
-        """Retorna el total de reglas y su conteo por módulo"""
+        """Retorna el total de reglas y su conteo por modulo"""
         conteo: Dict[str, int] = {}
         for regla in self._reglas:
             conteo[regla.modulo] = conteo.get(regla.modulo, 0) + 1

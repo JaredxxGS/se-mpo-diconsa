@@ -1,12 +1,10 @@
-"""
-Sección 2: Resurtido PEPS y Distribución en Piso de Ventas
-"""
 
 import tkinter as tk
 from tkinter import messagebox, ttk
 
 from core.motor_inferencia import MotorInferencia
 from ui.panel_resultados import PanelResultados
+from ui.scroll_frame import FrameConScroll
 
 
 CATEGORIAS_VENTA = {
@@ -26,7 +24,7 @@ NIVELES_ROTACION = {
 
 
 class TabResurtido(ttk.Frame):
-    """Pestaña operativa para resurtido desde almacén hacia piso de ventas."""
+    """Pestana operativa para resurtido desde almacen hacia piso de ventas"""
 
     def __init__(self, parent, motor: MotorInferencia) -> None:
         super().__init__(parent, padding=12)
@@ -38,27 +36,29 @@ class TabResurtido(ttk.Frame):
         self.columnconfigure(1, weight=3, uniform="col")
         self.rowconfigure(0, weight=1)
 
-        # Panel izquierdo: Formulario
-        form = ttk.Frame(self, style="Card.TFrame", padding=14)
-        form.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+        contenedor_scroll = FrameConScroll(self, padding=14)
+        contenedor_scroll.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+        form = contenedor_scroll.interior
 
         ttk.Label(
             form,
-            text="Resurtido PEPS y Piso de Ventas (6×3 m)",
+            text="Resurtido PEPS y Piso de Ventas",
             style="CardBold.TLabel",
         ).pack(anchor="w")
         ttk.Label(
             form,
-            text="Determina reposición, prioridad PEPS, alertas de faltante y anaquel destino.",
+            text="Determina reposición, prioridad PEPS, alertas de faltante y anaquel destino",
             style="Muted.TLabel",
         ).pack(anchor="w", pady=(2, 12))
 
-        # Grupo 1: Identificación
-        grp_id = ttk.LabelFrame(form, text="1. Artículo Solicitado", style="Card.TLabelframe", padding=10)
+        # Grupo 1: Identificacion
+        grp_id = ttk.LabelFrame(
+            form, text="1) Artículo Solicitado", style="Card.TLabelframe", padding=10
+        )
         grp_id.pack(fill="x", pady=(0, 10))
 
         ttk.Label(grp_id, text="Nombre del producto:", style="Card.TLabel").pack(anchor="w")
-        self.var_producto = tk.StringVar(value="Arroz Morelos 1kg")
+        self.var_producto = tk.StringVar(value="Arroz Morelos 1 kilogramo")
         ttk.Entry(grp_id, textvariable=self.var_producto).pack(fill="x", pady=(2, 8))
 
         ttk.Label(grp_id, text="Sección en Piso de Ventas:", style="Card.TLabel").pack(anchor="w")
@@ -80,7 +80,9 @@ class TabResurtido(ttk.Frame):
         ).pack(fill="x", pady=(2, 4))
 
         # Grupo 2: Existencias y estado
-        grp_inv = ttk.LabelFrame(form, text="2. Inventario y Condición", style="Card.TLabelframe", padding=10)
+        grp_inv = ttk.LabelFrame(
+            form, text="2) Inventario y Condición", style="Card.TLabelframe", padding=10
+        )
         grp_inv.pack(fill="x", pady=(0, 10))
 
         grid_nums = ttk.Frame(grp_inv, style="Card.TFrame")
@@ -95,7 +97,7 @@ class TabResurtido(ttk.Frame):
         campos = [
             ("Existencia actual en Almacén (unidades):", self.var_stock_almacen, 0, 5000),
             ("Existencia actual en Piso de Ventas:", self.var_stock_piso, 0, 1000),
-            ("Stock mínimo permitido en anaquel:", self.var_stock_minimo, 1, 500),
+            ("Existencia mínima permitida en anaquel (mínimo 1):", self.var_stock_minimo, 1, 500),
             ("Días de caducidad del lote más próximo:", self.var_dias_lote, 0, 1095),
         ]
         for fila, (etiqueta, var, vmin, vmax) in enumerate(campos):
@@ -138,19 +140,21 @@ class TabResurtido(ttk.Frame):
             command=self._limpiar,
         ).pack(side="right")
 
-        # Casos de prueba rápidos
-        grp_ej = ttk.LabelFrame(form, text="Casos de Prueba Rápidos", style="Card.TLabelframe", padding=8)
+        # Casos de prueba rapidos
+        grp_ej = ttk.LabelFrame(
+            form, text="Casos de Prueba Rápidos", style="Card.TLabelframe", padding=8
+        )
         grp_ej.pack(fill="x")
 
         ttk.Button(
             grp_ej,
-            text="Caso 1: Arroz con stock bajo y reserva crítica",
+            text="Caso 1: Arroz con existencia baja y reserva crítica",
             style="Secundario.TButton",
             command=self._cargar_caso_1,
         ).pack(fill="x", pady=2)
         ttk.Button(
             grp_ej,
-            text="Caso 2: Leche en refrigerador (PEPS urgente + merma)",
+            text="Caso 2: Leche en refrigerador (PEPS urgente y merma)",
             style="Secundario.TButton",
             command=self._cargar_caso_2,
         ).pack(fill="x", pady=2)
@@ -161,7 +165,6 @@ class TabResurtido(ttk.Frame):
             command=self._cargar_caso_3,
         ).pack(fill="x", pady=2)
 
-        # Panel derecho: Resultados
         self.panel_resultados = PanelResultados(self)
         self.panel_resultados.grid(row=0, column=1, sticky="nsew")
 
@@ -175,14 +178,21 @@ class TabResurtido(ttk.Frame):
         except ValueError:
             messagebox.showwarning(
                 "Datos inválidos",
-                "Las cantidades de inventario y días de caducidad deben ser números enteros.",
+                "Las cantidades de inventario y días de caducidad deben ser números enteros",
             )
             return
 
-        if stock_alm < 0 or stock_piso < 0 or stock_min < 0:
+        if stock_alm < 0 or stock_piso < 0 or dias_lote < 0:
             messagebox.showwarning(
                 "Datos inválidos",
-                "Las existencias no pueden ser números negativos.",
+                "Las existencias y los días de caducidad no pueden ser negativos",
+            )
+            return
+
+        if stock_min < 1:
+            messagebox.showwarning(
+                "Dato inválido",
+                "La existencia mínima permitida en anaquel debe ser al menos 1",
             )
             return
 
@@ -205,7 +215,10 @@ class TabResurtido(ttk.Frame):
         self.panel_resultados.mostrar_resultado(resultado)
 
     def _limpiar(self) -> None:
+        """Restablece completamente todos los controles al estado inicial"""
         self.var_producto.set("")
+        self.var_cat_venta.set(list(CATEGORIAS_VENTA.keys())[0])
+        self.var_rotacion.set(list(NIVELES_ROTACION.keys())[1])
         self.var_stock_almacen.set("10")
         self.var_stock_piso.set("5")
         self.var_stock_minimo.set("5")
@@ -215,7 +228,7 @@ class TabResurtido(ttk.Frame):
         self.panel_resultados.limpiar()
 
     def _cargar_caso_1(self) -> None:
-        self.var_producto.set("Arroz Morelos 1kg")
+        self.var_producto.set("Arroz Morelos 1 kilogramo")
         self.var_cat_venta.set(list(CATEGORIAS_VENTA.keys())[1])
         self.var_rotacion.set(list(NIVELES_ROTACION.keys())[0])
         self.var_stock_almacen.set("4")
@@ -227,7 +240,7 @@ class TabResurtido(ttk.Frame):
         self._evaluar()
 
     def _cargar_caso_2(self) -> None:
-        self.var_producto.set("Leche Entera 1L (Lote corto)")
+        self.var_producto.set("Leche Entera 1 litro (Lote corto)")
         self.var_cat_venta.set(list(CATEGORIAS_VENTA.keys())[5])
         self.var_rotacion.set(list(NIVELES_ROTACION.keys())[0])
         self.var_stock_almacen.set("18")
@@ -239,7 +252,7 @@ class TabResurtido(ttk.Frame):
         self._evaluar()
 
     def _cargar_caso_3(self) -> None:
-        self.var_producto.set("Frijol Negro 1kg")
+        self.var_producto.set("Frijol Negro 1 kilogramo")
         self.var_cat_venta.set(list(CATEGORIAS_VENTA.keys())[1])
         self.var_rotacion.set(list(NIVELES_ROTACION.keys())[0])
         self.var_stock_almacen.set("0")

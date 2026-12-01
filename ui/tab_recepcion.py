@@ -1,12 +1,10 @@
-"""
-Sección 1: Recepción de Proveedor y Clasificación en Almacén (en U)
-"""
 
 import tkinter as tk
 from tkinter import messagebox, ttk
 
 from core.motor_inferencia import MotorInferencia
 from ui.panel_resultados import PanelResultados
+from ui.scroll_frame import FrameConScroll
 
 
 CATEGORIAS_ALMACEN = {
@@ -16,7 +14,7 @@ CATEGORIAS_ALMACEN = {
     "Granos Básicos (Arroz, Frijol, Azúcar, Harinas)": "granos_basicos",
     "Galletas, Pan y Cereales": "pan_galletas_cereales",
     "Bebidas (Agua, Jugos, Refrescos)": "bebidas",
-    "Bultos Pesados (Maíz, Alimento Mascotas)": "bultos_pesados",
+    "Bultos Pesados (Maíz, Alimento para Mascotas)": "bultos_pesados",
 }
 
 NIVELES_PESO = {
@@ -27,7 +25,7 @@ NIVELES_PESO = {
 
 
 class TabRecepcion(ttk.Frame):
-    """Pestaña operativa para recepción y acomodo de mercancía en almacén"""
+    """Pestana operativa para recepcion y acomodo de mercancia en almacen"""
 
     def __init__(self, parent, motor: MotorInferencia) -> None:
         super().__init__(parent, padding=12)
@@ -39,9 +37,9 @@ class TabRecepcion(ttk.Frame):
         self.columnconfigure(1, weight=3, uniform="col")
         self.rowconfigure(0, weight=1)
 
-        # Panel izquierdo: Formulario de hechos
-        form = ttk.Frame(self, style="Card.TFrame", padding=14)
-        form.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+        contenedor_scroll = FrameConScroll(self, padding=14)
+        contenedor_scroll.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+        form = contenedor_scroll.interior
 
         ttk.Label(
             form,
@@ -50,16 +48,18 @@ class TabRecepcion(ttk.Frame):
         ).pack(anchor="w")
         ttk.Label(
             form,
-            text="Evalúa control de calidad, cuarentena y ubicación exacta en áreas 1 a 4.",
+            text="Evalúa control de calidad, cuarentena y ubicación exacta en áreas 1 a 4",
             style="Muted.TLabel",
         ).pack(anchor="w", pady=(2, 12))
 
         # Grupo 1: Datos del producto
-        grp_prod = ttk.LabelFrame(form, text="1. Datos del Producto", style="Card.TLabelframe", padding=10)
+        grp_prod = ttk.LabelFrame(
+            form, text="1) Datos del Producto", style="Card.TLabelframe", padding=10
+        )
         grp_prod.pack(fill="x", pady=(0, 10))
 
         ttk.Label(grp_prod, text="Nombre del producto:", style="Card.TLabel").pack(anchor="w")
-        self.var_producto = tk.StringVar(value="Cloro Cloralex 1L")
+        self.var_producto = tk.StringVar(value="Cloro Cloralex 1 litro")
         ttk.Entry(grp_prod, textvariable=self.var_producto).pack(fill="x", pady=(2, 8))
 
         ttk.Label(grp_prod, text="Categoría de almacenamiento:", style="Card.TLabel").pack(anchor="w")
@@ -86,20 +86,22 @@ class TabRecepcion(ttk.Frame):
         self.var_liquido = tk.BooleanVar(value=True)
         self.chk_liquido = ttk.Checkbutton(
             grp_prod,
-            text="Es químico líquido fuerte o corrosivo (ej. cloro)",
+            text="Es químico líquido fuerte o corrosivo (como cloro)",
             variable=self.var_liquido,
             style="Card.TCheckbutton",
         )
         self.chk_liquido.pack(anchor="w")
 
-        # Grupo 2: Inspección en recepción
-        grp_insp = ttk.LabelFrame(form, text="2. Inspección de Recepción", style="Card.TLabelframe", padding=10)
+        # Grupo 2: Inspeccion en recepcion
+        grp_insp = ttk.LabelFrame(
+            form, text="2) Inspección de Recepción", style="Card.TLabelframe", padding=10
+        )
         grp_insp.pack(fill="x", pady=(0, 10))
 
         self.var_formulario = tk.BooleanVar(value=True)
         ttk.Checkbutton(
             grp_insp,
-            text="Coincide con el formulario de entrega",
+            text="Coincide con el formulario de entrega (cantidad y descripción)",
             variable=self.var_formulario,
             style="Card.TCheckbutton",
         ).pack(anchor="w", pady=2)
@@ -124,13 +126,13 @@ class TabRecepcion(ttk.Frame):
         fila_cad.pack(fill="x", pady=(8, 0))
         ttk.Label(
             fila_cad,
-            text="Días restantes para caducidad (0 o menor = vencido):",
+            text="Días restantes para caducidad (0 o menor equivale a vencido):",
             style="Card.TLabel",
         ).pack(side="left")
         self.var_dias = tk.StringVar(value="90")
         ttk.Spinbox(fila_cad, from_=-30, to=1095, textvariable=self.var_dias, width=8).pack(side="right")
 
-        # Botones de acción
+        # Botones de accion
         acciones = ttk.Frame(form, style="Card.TFrame")
         acciones.pack(fill="x", pady=(6, 8))
         ttk.Button(
@@ -146,13 +148,15 @@ class TabRecepcion(ttk.Frame):
             command=self._limpiar,
         ).pack(side="right")
 
-        # Casos de prueba rápidos
-        grp_ej = ttk.LabelFrame(form, text="Casos de Prueba Rápidos", style="Card.TLabelframe", padding=8)
+        # Casos de prueba rapidos
+        grp_ej = ttk.LabelFrame(
+            form, text="Casos de Prueba Rápidos", style="Card.TLabelframe", padding=8
+        )
         grp_ej.pack(fill="x")
 
         ttk.Button(
             grp_ej,
-            text="Caso 1: Cloro próximo a caducar + merma previa",
+            text="Caso 1: Cloro próximo a caducar y merma previa",
             style="Secundario.TButton",
             command=self._cargar_caso_1,
         ).pack(fill="x", pady=2)
@@ -164,12 +168,11 @@ class TabRecepcion(ttk.Frame):
         ).pack(fill="x", pady=2)
         ttk.Button(
             grp_ej,
-            text="Caso 3: Costal de maíz (Tarima central 15 cm)",
+            text="Caso 3: Costal de maíz (Tarima central a 15 centímetros)",
             style="Secundario.TButton",
             command=self._cargar_caso_3,
         ).pack(fill="x", pady=2)
 
-        # Panel derecho: Resultados
         self.panel_resultados = PanelResultados(self)
         self.panel_resultados.grid(row=0, column=1, sticky="nsew")
 
@@ -195,19 +198,24 @@ class TabRecepcion(ttk.Frame):
         except ValueError:
             messagebox.showwarning(
                 "Dato inválido",
-                "Los días restantes para caducidad deben ser un número entero.",
+                "Los días restantes para caducidad deben ser un número entero",
             )
             return
 
+        cat = CATEGORIAS_ALMACEN[self.var_categoria.get()]
         hechos = {
             "formulario_coincide": self.var_formulario.get(),
             "producto_danado": self.var_danado.get(),
             "dias_caducidad": dias,
             "hay_caducados_en_almacen": self.var_caducados_previos.get(),
-            "categoria": CATEGORIAS_ALMACEN[self.var_categoria.get()],
-            "es_liquido_fuerte": self.var_liquido.get(),
-            "peso_nivel": NIVELES_PESO[self.var_peso.get()],
+            "categoria": cat,
         }
+
+        # Agregar solo atributos que aplican a la categoria elegida
+        if cat == "quimicos_limpieza":
+            hechos["es_liquido_fuerte"] = self.var_liquido.get()
+        if cat in ("enlatados_aceites", "granos_basicos"):
+            hechos["peso_nivel"] = NIVELES_PESO[self.var_peso.get()]
 
         resultado = self.motor.inferir(
             modulo="recepcion",
@@ -217,15 +225,20 @@ class TabRecepcion(ttk.Frame):
         self.panel_resultados.mostrar_resultado(resultado)
 
     def _limpiar(self) -> None:
+        """Restablece completamente todos los controles al estado inicial"""
         self.var_producto.set("")
+        self.var_categoria.set(list(CATEGORIAS_ALMACEN.keys())[0])
+        self.var_peso.set(list(NIVELES_PESO.keys())[1])
+        self.var_liquido.set(False)
         self.var_formulario.set(True)
         self.var_danado.set(False)
         self.var_caducados_previos.set(False)
         self.var_dias.set("90")
+        self._actualizar_campos_dinamicos()
         self.panel_resultados.limpiar()
 
     def _cargar_caso_1(self) -> None:
-        self.var_producto.set("Cloro Cloralex 1L")
+        self.var_producto.set("Cloro Cloralex 1 litro")
         self.var_categoria.set(list(CATEGORIAS_ALMACEN.keys())[0])
         self._actualizar_campos_dinamicos()
         self.var_liquido.set(True)
@@ -236,7 +249,7 @@ class TabRecepcion(ttk.Frame):
         self._evaluar()
 
     def _cargar_caso_2(self) -> None:
-        self.var_producto.set("Aceite Vegetal 1L (Caja golpeada)")
+        self.var_producto.set("Aceite Vegetal 1 litro (Caja golpeada)")
         self.var_categoria.set(list(CATEGORIAS_ALMACEN.keys())[2])
         self._actualizar_campos_dinamicos()
         self.var_peso.set(list(NIVELES_PESO.keys())[0])
@@ -247,7 +260,7 @@ class TabRecepcion(ttk.Frame):
         self._evaluar()
 
     def _cargar_caso_3(self) -> None:
-        self.var_producto.set("Costal de Maíz 50 kg")
+        self.var_producto.set("Costal de Maíz 50 kilogramos")
         self.var_categoria.set(list(CATEGORIAS_ALMACEN.keys())[6])
         self._actualizar_campos_dinamicos()
         self.var_formulario.set(True)

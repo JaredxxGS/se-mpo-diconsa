@@ -1,13 +1,12 @@
-"""
-Componente reutilizable para visualizar dictámenes, traza de explicación
-y memoria de trabajo del Motor de Inferencia
-"""
+
 
 import tkinter as tk
 from tkinter import ttk
+from typing import List, Tuple
 
 from core.modelos import ResultadoInferencia
 from ui.estilos import COLORES, FUENTES
+from ui.formato_hechos import SEVERIDADES_LEGIBLES, formatear_hecho
 
 
 ETIQUETAS_ALERTA = {
@@ -19,7 +18,7 @@ ETIQUETAS_ALERTA = {
 
 
 class PanelResultados(ttk.Frame):
-    """Panel derecho compartido por las secciones de Recepción y Resurtido"""
+    """Panel derecho compartido por las secciones de Recepcion y Resurtido"""
 
     def __init__(self, parent) -> None:
         super().__init__(parent, style="Card.TFrame", padding=14)
@@ -48,17 +47,17 @@ class PanelResultados(ttk.Frame):
 
         self.lbl_metricas = tk.Label(
             self.banner,
-            text="Capture los datos del producto y presione «Evaluar con Sistema Experto»",
+            text="Capture los datos del producto y presione Evaluar con Sistema Experto",
             bg=COLORES["normativa_bg"],
             fg=COLORES["texto"],
             font=FUENTES["pequena"],
             anchor="w",
             justify="left",
-            wraplength=560,
+            wraplength=540,
         )
         self.lbl_metricas.pack(fill="x", pady=(4, 0))
 
-        # Sub-pestañas para separar Dictamen, Explicación y Memoria de Trabajo
+        # Sub-pestanas para separar Dictamen, Explicacion y Memoria de Trabajo
         self.notebook = ttk.Notebook(self)
         self.notebook.pack(fill="both", expand=True)
 
@@ -102,10 +101,9 @@ class PanelResultados(ttk.Frame):
         txt.tag_configure("normativa", font=("Segoe UI", 10, "bold"), foreground=COLORES["normativa_fg"])
         txt.tag_configure("meta", font=FUENTES["pequena"], foreground=COLORES["texto_suave"])
         txt.tag_configure("cuerpo", font=FUENTES["cuerpo"], foreground=COLORES["texto"])
-        txt.tag_configure("mono", font=FUENTES["codigo"], foreground="#334E68")
 
     @staticmethod
-    def _escribir(txt: tk.Text, bloques: list[tuple[str, str]]) -> None:
+    def _escribir(txt: tk.Text, bloques: List[Tuple[str, str]]) -> None:
         txt.config(state="normal")
         txt.delete("1.0", "end")
         for texto, tag in bloques:
@@ -130,7 +128,7 @@ class PanelResultados(ttk.Frame):
         linea_ubicacion = f"\nUbicación / Destino asignado: {ubicacion}" if ubicacion else ""
         self.lbl_metricas.config(
             text=(
-                f"Certeza global: {res.certeza_global * 100:.0f}%   |   "
+                f"Índice de confianza operativa (por reglas): {res.indice_confianza * 100:.0f}%   |   "
                 f"Reglas activadas: {len(res.recomendaciones)}   |   "
                 f"Ciclos de inferencia: {res.ciclos_ejecutados}"
                 f"{linea_ubicacion}"
@@ -139,25 +137,26 @@ class PanelResultados(ttk.Frame):
             fg=COLORES["texto"],
         )
 
-        # 1. Pestaña de Recomendaciones
-        bloques_rec = []
+        # 1) Pestana de Recomendaciones
+        bloques_rec: List[Tuple[str, str]] = []
         for idx, rec in enumerate(res.recomendaciones, start=1):
             sev = rec["severidad"]
+            sev_texto = SEVERIDADES_LEGIBLES.get(sev, sev.upper())
             bloques_rec.append(
-                (f"{idx}. [{rec['id']}] {rec['nombre']} ({sev.upper()})\n", sev)
+                (f"{idx}) [{rec['id']}] {rec['nombre']} ({sev_texto})\n", sev)
             )
             bloques_rec.append((f"    {rec['recomendacion']}\n", "cuerpo"))
             bloques_rec.append(
                 (
                     f"    Manual: {rec['referencia_manual']}  |  "
-                    f"Certeza: {rec['factor_certeza']*100:.0f}%  |  Ciclo: {rec['ciclo']}\n\n",
+                    f"Factor de regla: {rec['factor_certeza']*100:.0f}%  |  Ciclo: {rec['ciclo']}\n\n",
                     "meta",
                 )
             )
         self._escribir(self.txt_dictamen, bloques_rec)
 
-        # 2. Pestaña de Explicación (Traza)
-        bloques_traza = [
+        # 2) Pestana de Explicacion limpia sin claves internas
+        bloques_traza: List[Tuple[str, str]] = [
             (
                 "Encadenamiento hacia adelante (Forward Chaining) ejecutado paso a paso:\n\n",
                 "titulo",
@@ -168,22 +167,21 @@ class PanelResultados(ttk.Frame):
                 (f"▸ Ciclo {paso.ciclo} — Regla {paso.regla_id}: {paso.nombre_regla}\n", paso.severidad)
             )
             bloques_traza.append((f"   Justificación: {paso.explicacion}\n", "cuerpo"))
-            bloques_traza.append((f"   Fuente en manual: {paso.referencia_manual}\n", "meta"))
-            if paso.hechos_derivados:
-                derivados = ", ".join(
-                    f"{k} = {v}" for k, v in paso.hechos_derivados.items()
-                )
-                bloques_traza.append((f"   Hechos derivados: {derivados}\n", "mono"))
-            bloques_traza.append(("\n", "cuerpo"))
+            bloques_traza.append((f"   Fuente en manual: {paso.referencia_manual}\n\n", "meta"))
         self._escribir(self.txt_traza, bloques_traza)
 
-        # 3. Pestaña de Memoria de Trabajo
-        bloques_mem = [
-            ("Estado final de la Memoria de Trabajo (hechos iniciales + inferidos):\n\n", "titulo")
+        # 3) Pestana de Memoria de Trabajo en lenguaje academico legible
+        bloques_mem: List[Tuple[str, str]] = [
+            ("Estado final de la Memoria de Trabajo (hechos evaluados y conclusiones inferidas):\n\n", "titulo")
         ]
-        for clave, valor in sorted(res.hechos_finales.items()):
-            bloques_mem.append((f"  • {clave}: ", "titulo"))
-            bloques_mem.append((f"{valor}\n", "mono"))
+        claves_ordenadas = sorted(
+            res.hechos_finales.items(),
+            key=lambda par: formatear_hecho(par[0], par[1])[0],
+        )
+        for clave, valor in claves_ordenadas:
+            nombre_legible, valor_legible = formatear_hecho(clave, valor)
+            bloques_mem.append((f"  • {nombre_legible}: ", "titulo"))
+            bloques_mem.append((f"{valor_legible}\n", "cuerpo"))
         self._escribir(self.txt_memoria, bloques_mem)
 
         self.notebook.select(0)
@@ -191,12 +189,12 @@ class PanelResultados(ttk.Frame):
     def limpiar(self) -> None:
         self.banner.config(bg=COLORES["normativa_bg"])
         self.lbl_estado.config(
-            text="EN ESPERA...",
+            text="EN ESPERA DE HECHOS",
             bg=COLORES["normativa_bg"],
             fg=COLORES["normativa_fg"],
         )
         self.lbl_metricas.config(
-            text="Capture los datos del producto y presione: Evaluar con Sistema Experto",
+            text="Capture los datos del producto y presione Evaluar con Sistema Experto",
             bg=COLORES["normativa_bg"],
             fg=COLORES["texto"],
         )
