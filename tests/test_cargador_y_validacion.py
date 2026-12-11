@@ -113,3 +113,68 @@ def test_validacion_resurtido_rechaza_negativos_y_minimo_cero() -> None:
             espacios_vacios_frente=False,
             hay_merma_en_piso=False,
         )
+
+
+def test_carga_directorio_modular_valida_metadatos_y_reglas(tmp_path: Path) -> None:
+    (tmp_path / "metadatos.json").write_text(
+        json.dumps(
+            {
+                "sistema": "SE-MPO",
+                "nombre_completo": "Sistema de prueba",
+                "version": "1.0",
+                "fuente_conocimiento": "Manual",
+            }
+        ),
+        encoding="utf-8",
+    )
+    reglas_dir = tmp_path / "reglas"
+    reglas_dir.mkdir()
+    (reglas_dir / "recepcion.json").write_text(
+        json.dumps({"reglas": [_regla_valida("R-MOD-1")]}),
+        encoding="utf-8",
+    )
+
+    bc = BaseConocimiento(tmp_path)
+    assert bc.metadatos["sistema"] == "SE-MPO"
+    assert len(bc.obtener_reglas("recepcion")) == 1
+
+
+def test_directorio_modular_rechaza_modulo_distinto_al_archivo(tmp_path: Path) -> None:
+    (tmp_path / "metadatos.json").write_text(
+        json.dumps(
+            {
+                "sistema": "SE-MPO",
+                "nombre_completo": "Sistema de prueba",
+                "version": "1.0",
+                "fuente_conocimiento": "Manual",
+            }
+        ),
+        encoding="utf-8",
+    )
+    reglas_dir = tmp_path / "reglas"
+    reglas_dir.mkdir()
+    regla = _regla_valida("R-MOD-ERR")
+    regla["modulo"] = "resurtido"
+    (reglas_dir / "recepcion.json").write_text(
+        json.dumps({"reglas": [regla]}),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ErrorBaseConocimiento, match="no coincide con el archivo"):
+        BaseConocimiento(tmp_path)
+
+
+def test_directorio_modular_exige_metadatos_validos(tmp_path: Path) -> None:
+    (tmp_path / "metadatos.json").write_text(
+        json.dumps({"sistema": "SE-MPO"}),
+        encoding="utf-8",
+    )
+    reglas_dir = tmp_path / "reglas"
+    reglas_dir.mkdir()
+    (reglas_dir / "recepcion.json").write_text(
+        json.dumps({"reglas": [_regla_valida("R-1")]}),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ErrorBaseConocimiento, match="Metadatos inválidos"):
+        BaseConocimiento(tmp_path)

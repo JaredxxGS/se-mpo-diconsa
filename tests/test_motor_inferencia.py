@@ -7,7 +7,7 @@ import pytest
 from core.cargador_reglas import BaseConocimiento
 from core.motor_inferencia import MotorInferencia
 
-RUTA_BASE = Path(__file__).resolve().parent.parent / "data" / "base_conocimiento.json"
+RUTA_BASE = Path(__file__).resolve().parent.parent / "data"
 
 
 @pytest.fixture

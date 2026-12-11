@@ -11,7 +11,7 @@ from core.motor_inferencia import MotorInferencia
 
 
 def main() -> None:
-    ruta = RAIZ / "data" / "base_conocimiento.json"
+    ruta = RAIZ / "data"
     bc = BaseConocimiento(ruta)
     motor = MotorInferencia(bc)
 

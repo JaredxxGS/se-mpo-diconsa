@@ -15,7 +15,7 @@ def main() -> None:
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
-    ruta_reglas = Path(__file__).resolve().parent / "data" / "base_conocimiento.json"
+    ruta_reglas = Path(__file__).resolve().parent / "data"
     try:
         base_conocimiento = BaseConocimiento(ruta_reglas)
     except Exception as exc:

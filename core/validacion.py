@@ -22,10 +22,38 @@ CATEGORIAS_VENTA_VALIDAS = {
 
 PESOS_VALIDOS = {"pesado", "medio", "ligero"}
 ROTACIONES_VALIDAS = {"alta", "media", "baja"}
+CAMPOS_METADATOS_OBLIGATORIOS = (
+    "sistema",
+    "nombre_completo",
+    "version",
+    "fuente_conocimiento",
+)
 
 
 class ErrorValidacionEntrada(ValueError):
     """Error especifico cuando los datos capturados no cumplen las reglas de negocio"""
+
+
+def validar_metadatos(datos: Any) -> Dict[str, str]:
+    """Valida y normaliza la estructura de metadatos de la base de conocimiento"""
+    if not isinstance(datos, dict):
+        raise ErrorValidacionEntrada("Los metadatos deben ser un objeto JSON")
+
+    faltantes = [c for c in CAMPOS_METADATOS_OBLIGATORIOS if c not in datos]
+    if faltantes:
+        raise ErrorValidacionEntrada(
+            f"Faltan campos obligatorios en metadatos: {', '.join(faltantes)}"
+        )
+
+    metadatos_limpios: Dict[str, str] = {}
+    for clave, valor in datos.items():
+        if not isinstance(clave, str) or not isinstance(valor, str) or not valor.strip():
+            raise ErrorValidacionEntrada(
+                f"El campo de metadatos '{clave}' debe ser un texto no vacío"
+            )
+        metadatos_limpios[clave] = valor.strip()
+
+    return metadatos_limpios
 
 
 def _parsear_entero(valor: Any, nombre_campo: str) -> int:

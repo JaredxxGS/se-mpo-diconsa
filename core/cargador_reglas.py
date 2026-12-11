@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from core.modelos import Condicion, Regla
 from core.operadores import MODULOS_VALIDOS, OPERADORES, SEVERIDADES_VALIDAS
+from core.validacion import ErrorValidacionEntrada, validar_metadatos
 
 logger = logging.getLogger(__name__)
 
@@ -28,10 +29,10 @@ class ErrorBaseConocimiento(Exception):
 
 
 class BaseConocimiento:
-    """Administra las reglas de produccion cargadas desde un archivo JSON externo"""
+    """Administra las reglas de produccion cargadas desde un directorio modular o archivo JSON"""
 
-    def __init__(self, ruta_json: Path) -> None:
-        self.ruta_json = Path(ruta_json)
+    def __init__(self, ruta_base: Path) -> None:
+        self.ruta_base = Path(ruta_base)
         self.metadatos: Dict[str, str] = {}
         self._reglas: List[Regla] = []
         self.cargar()
@@ -156,40 +157,98 @@ class BaseConocimiento:
             grupo_exclusion=grupo_exclusion,
         )
 
-    def cargar(self) -> None:
-        """Lee y valida el archivo JSON de reglas distinguiendo tipos de fallo"""
-        if not self.ruta_json.exists():
-            raise ErrorBaseConocimiento(
-                f"Archivo de base de conocimiento inexistente: {self.ruta_json}"
-            )
-
+    def _leer_json(self, ruta: Path) -> Any:
         try:
-            with self.ruta_json.open("r", encoding="utf-8") as archivo:
-                datos = json.load(archivo)
+            with ruta.open("r", encoding="utf-8") as archivo:
+                return json.load(archivo)
         except json.JSONDecodeError as exc:
             raise ErrorBaseConocimiento(
-                f"JSON inválido en {self.ruta_json} (línea {exc.lineno}, columna {exc.colno}): {exc.msg}"
+                f"JSON inválido en {ruta} (línea {exc.lineno}, columna {exc.colno}): {exc.msg}"
             ) from exc
         except OSError as exc:
-            raise ErrorBaseConocimiento(
-                f"No se pudo leer el archivo {self.ruta_json}: {exc}"
-            ) from exc
+            raise ErrorBaseConocimiento(f"No se pudo leer el archivo {ruta}: {exc}") from exc
 
+    def _validar_bloque_reglas(
+        self, datos: Any, origen: Path, ids_vistos: Set[str], modulo_esperado: Optional[str] = None
+    ) -> List[Regla]:
         if not isinstance(datos, dict) or not isinstance(datos.get("reglas"), list):
             raise ErrorBaseConocimiento(
-                "Estructura JSON inválida: debe contener una lista en la clave 'reglas'"
+                f"Estructura JSON inválida en {origen}: debe contener una lista en la clave 'reglas'"
+            )
+
+        reglas: List[Regla] = []
+        for idx, item in enumerate(datos["reglas"], start=1):
+            regla = self._validar_regla(item, idx, ids_vistos)
+            if modulo_esperado is not None and regla.modulo != modulo_esperado:
+                raise ErrorBaseConocimiento(
+                    f"Regla {regla.id} en {origen.name}: su módulo '{regla.modulo}' no coincide con el archivo '{modulo_esperado}'"
+                )
+            reglas.append(regla)
+        return reglas
+
+    def _cargar_desde_directorio(self, ruta_dir: Path) -> Tuple[Dict[str, str], List[Regla]]:
+        ruta_metadatos = ruta_dir / "metadatos.json"
+        if not ruta_metadatos.exists():
+            raise ErrorBaseConocimiento(
+                f"Archivo de metadatos inexistente: {ruta_metadatos}"
+            )
+
+        datos_metadatos = self._leer_json(ruta_metadatos)
+        try:
+            metadatos = validar_metadatos(datos_metadatos)
+        except ErrorValidacionEntrada as exc:
+            raise ErrorBaseConocimiento(f"Metadatos inválidos en {ruta_metadatos}: {exc}") from exc
+
+        ruta_reglas = ruta_dir / "reglas"
+        if not ruta_reglas.is_dir():
+            raise ErrorBaseConocimiento(
+                f"Directorio de reglas inexistente: {ruta_reglas}"
+            )
+
+        archivos_reglas = sorted(ruta_reglas.glob("*.json"))
+        if not archivos_reglas:
+            raise ErrorBaseConocimiento(
+                f"No se encontraron archivos de reglas (*.json) en {ruta_reglas}"
             )
 
         ids_vistos: Set[str] = set()
-        reglas_validadas = [
-            self._validar_regla(item, idx, ids_vistos)
-            for idx, item in enumerate(datos["reglas"], start=1)
-        ]
+        reglas_validadas: List[Regla] = []
+        for archivo in archivos_reglas:
+            datos = self._leer_json(archivo)
+            reglas_validadas.extend(
+                self._validar_bloque_reglas(datos, archivo, ids_vistos, modulo_esperado=archivo.stem)
+            )
+
+        return metadatos, reglas_validadas
+
+    def _cargar_desde_archivo(self, ruta_archivo: Path) -> Tuple[Dict[str, str], List[Regla]]:
+        datos = self._leer_json(ruta_archivo)
+        ids_vistos: Set[str] = set()
+        reglas_validadas = self._validar_bloque_reglas(datos, ruta_archivo, ids_vistos)
+        metadatos_raw = datos.get("metadatos", {})
+        if not isinstance(metadatos_raw, dict):
+            raise ErrorBaseConocimiento(
+                f"Estructura JSON inválida en {ruta_archivo}: 'metadatos' debe ser un objeto JSON"
+            )
+        metadatos = {str(k): str(v) for k, v in metadatos_raw.items()}
+        return metadatos, reglas_validadas
+
+    def cargar(self) -> None:
+        """Lee y valida la base de conocimiento desde un directorio modular o archivo JSON"""
+        if not self.ruta_base.exists():
+            raise ErrorBaseConocimiento(
+                f"Ruta de base de conocimiento inexistente: {self.ruta_base}"
+            )
+
+        if self.ruta_base.is_dir():
+            metadatos, reglas_validadas = self._cargar_desde_directorio(self.ruta_base)
+        else:
+            metadatos, reglas_validadas = self._cargar_desde_archivo(self.ruta_base)
 
         # Actualizacion atomica: si algo fallo arriba, se conserva el estado previo
-        self.metadatos = dict(datos.get("metadatos", {}))
+        self.metadatos = metadatos
         self._reglas = reglas_validadas
-        logger.info("Base de conocimiento cargada: %d reglas desde %s", len(self._reglas), self.ruta_json)
+        logger.info("Base de conocimiento cargada: %d reglas desde %s", len(self._reglas), self.ruta_base)
 
     def obtener_reglas(self, modulo: Optional[str] = None) -> List[Regla]:
         """Devuelve todas las reglas o las filtradas por modulo operativo"""
